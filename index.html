@@ -185,7 +185,7 @@
       background: #141416;
       color: #FFFFFF;
       padding: 12px 18px;
-      border-radius: 9999px;
+      border-radius: 20px;
       font-size: 13px;
       font-weight: 700;
       line-height: 1.3;
@@ -193,7 +193,8 @@
       display: flex;
       align-items: center;
       gap: 9px;
-      max-width: calc(100vw - 32px);
+      width: max-content;
+      max-width: min(408px, calc(100vw - 32px));
       z-index: 120;
       opacity: 0;
       pointer-events: none;
@@ -251,7 +252,7 @@
         </div>
       </div>
 
-      <!-- 4. Инфоблоки 2 и 3: Сброс дня и Осталось дней сбора -->
+      <!-- 4. Инфоблоки 2 и 3: Сброс дня и Осталось для сбора -->
       <div class="mt-2.5 grid grid-cols-2 gap-2.5">
         <div class="bg-white rounded-2xl px-3.5 py-3 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
           <div class="text-[11px] font-semibold text-neutral-400 leading-tight">
@@ -539,6 +540,54 @@
     ];
 
     /**
+     * Автотипограф: убирает висячие предлоги, приклеивает тире и числа с единицами измерения
+     */
+    const TYPOGRAF_SHORT_WORDS_RE = /(^|[\s\u00A0(«„])(в|к|с|у|о|и|а|на|по|до|за|из|от|об|во|ко|со|не|ни|но|да|же|бы|ли|то|для|при|без|под|над|про|или|как|так|что|чем|где|вот|ещё|уже|через)[ ]+/gi;
+    const TYPOGRAF_DASH_RE = /[ ]+([—–])/g;
+    const TYPOGRAF_NUM_UNITS_RE = /(\d)[ ]+(ч|м|МСК|день|дня|дней|голос(?:а|ов)?|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?=$|[\s\u00A0.,!?:;)])/gi;
+
+    function typografText(text) {
+      if (typeof text !== 'string' || !text) return text;
+      let result = text;
+      // Два прогона, чтобы обработать подряд идущие короткие слова (например, «и в», «а на»)
+      result = result.replace(TYPOGRAF_SHORT_WORDS_RE, '$1$2\u00A0');
+      result = result.replace(TYPOGRAF_SHORT_WORDS_RE, '$1$2\u00A0');
+      // Неразрывный пробел перед длинным и средним тире
+      result = result.replace(TYPOGRAF_DASH_RE, '\u00A0$1');
+      // Неразрывный пробел между числом и единицами измерения / месяцами
+      result = result.replace(TYPOGRAF_NUM_UNITS_RE, '$1\u00A0$2');
+      return result;
+    }
+
+    /**
+     * Обход текстовых узлов DOM с применением автотипографа
+     */
+    function applyTypografToDOM(root = document.body) {
+      if (!root) return;
+      const skipTags = new Set(['SCRIPT', 'STYLE', 'INPUT', 'TEXTAREA']);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent || skipTags.has(parent.tagName)) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (!node.nodeValue || !node.nodeValue.trim()) {
+            return NodeFilter.FILTER_SKIP;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let currentNode;
+      while ((currentNode = walker.nextNode())) {
+        const updated = typografText(currentNode.nodeValue);
+        if (updated !== currentNode.nodeValue) {
+          currentNode.nodeValue = updated;
+        }
+      }
+    }
+
+    /**
      * Показ всплывающего поощрения внизу экрана
      */
     function showEncouragementToast(isAllDone) {
@@ -551,11 +600,11 @@
       }
 
       if (isAllDone) {
-        textEl.textContent = 'Все приложения на сегодня закрыты! Ты супер!';
+        textEl.textContent = typografText('Все приложения на сегодня закрыты! Ты супер!');
         toast.classList.add('all-done');
       } else {
         const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
-        textEl.textContent = msg;
+        textEl.textContent = typografText(msg);
         toast.classList.remove('all-done');
       }
 
@@ -1091,7 +1140,10 @@
       if (dotMatrix) dotMatrix.innerHTML = getDotsHtml(effTotal, app.target, app.darkText);
 
       const forecastBox = card.querySelector('.js-forecast-box');
-      if (forecastBox) forecastBox.innerHTML = getForecastHtml(app, effTotal, cycles);
+      if (forecastBox) {
+        forecastBox.innerHTML = getForecastHtml(app, effTotal, cycles);
+        applyTypografToDOM(forecastBox);
+      }
     }
 
     /**
@@ -1142,8 +1194,8 @@
      */
     function updateHeaderTimer() {
       const { cycles, resetText } = getMoscowTimeStats();
-      document.getElementById('reset-countdown').textContent = resetText;
-      document.getElementById('cycles-count').textContent = pluralDays(cycles);
+      document.getElementById('reset-countdown').textContent = typografText(resetText);
+      document.getElementById('cycles-count').textContent = typografText(pluralDays(cycles));
 
       const currentCycleKey = getMoscowCycleKey();
       if (dailyState.cycleKey !== currentCycleKey) {
@@ -1178,6 +1230,7 @@
         saveData();
         buildCardsDOM();
         updateHeaderTimer();
+        applyTypografToDOM();
         modal.classList.remove('open');
       });
     }
@@ -1315,6 +1368,7 @@
         });
 
         updateHeaderTimer();
+        applyTypografToDOM();
       } catch (e) {
         // При отсутствии сети или ошибке загрузки тихо оставляем значения по умолчанию
       }
@@ -1332,6 +1386,7 @@
       buildCardsDOM();
       updateHeaderTimer();
       setupResetModal();
+      applyTypografToDOM();
       syncFromGoogleSheet();
 
       setInterval(updateHeaderTimer, 60000);
