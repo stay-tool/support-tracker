@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ассистент саппорта</title>
+  <meta name="theme-color" content="#F4F3EF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-page: #F4F3EF;
+      --ink-dark: #141416;
+      --accent-orange: #F04422;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--ink-dark);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    /* Центрированный мобильный контейнер */
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      background-color: var(--bg-page);
+      padding: 24px 16px 40px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Карточка в стиле Apple Wallet */
+    .wallet-card {
+      border-radius: 24px;
+      position: relative;
+      box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      user-select: none;
+      transition:
+        margin-top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: margin, transform;
+    }
+
+    /* Внутренние отступы карточки с компенсацией нахлёста -18px */
+    .card-inner-pad {
+      padding: 16px 16px 34px;
+      transition: padding-bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .wallet-card.expanded .card-inner-pad,
+    .wallet-card:last-child .card-inner-pad {
+      padding-bottom: 20px;
+    }
+
+    /* Нахлёст карточек в свёрнутом состоянии */
+    .wallet-card + .wallet-card {
+      margin-top: -18px;
+    }
+
+    /* Раскрытая карточка */
+    .wallet-card.expanded {
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
+      z-index: 10;
+    }
+
+    /* Плавно отодвигаем следующую карточку при раскрытии текущей */
+    .wallet-card.expanded + .wallet-card {
+      margin-top: 12px;
+    }
+
+    /* Плавное раскрытие тела карточки через CSS Grid */
+    .card-body-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease;
+    }
+
+    .wallet-card.expanded .card-body-wrap {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .card-body-inner {
+      overflow: hidden;
+    }
+
+    /* Точечный прогресс-бар (30 точек: 10 колонок x 3 ряда) */
+    .dot-matrix {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 7px;
+      width: 100%;
+    }
+
+    .dot-item {
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      transition: transform 0.25s ease, background-color 0.25s ease;
+    }
+
+    .dot-item.filled {
+      transform: scale(1);
+    }
+
+    .dot-item.empty {
+      transform: scale(0.9);
+    }
+
+    /* Убираем стандартные стрелки у инпутов */
+    input[type="text"]::-webkit-outer-spin-button,
+    input[type="text"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Модальное окно сброса */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 22, 0.48);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: #FFFFFF;
+      border-radius: 24px;
+      padding: 22px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.2s ease;
+    }
+
+    .modal-backdrop.open .modal-box {
+      transform: translateY(0) scale(1);
+    }
+
+    /* Всплывающее поощрение (тост) внизу экрана */
+    .toast-notice {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: #141416;
+      color: #FFFFFF;
+      padding: 12px 18px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      box-shadow: 0 12px 28px rgba(20, 20, 22, 0.24);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: calc(100vw - 32px);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.25s ease,
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast-notice.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background-color: #F04422;
+      flex-shrink: 0;
+    }
+
+    .toast-notice.all-done {
+      background: #F04422;
+      box-shadow: 0 12px 28px rgba(240, 68, 34, 0.34);
+    }
+
+    .toast-notice.all-done .toast-dot {
+      background-color: #FFFFFF;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-shell">
+    <!-- 1 & 2. Главный заголовок и описание -->
+    <header class="mb-5">
+      <h1 class="text-[28px] font-black tracking-tight text-[#141416] leading-tight">
+        Ассистент саппорта
+      </h1>
+      <p class="mt-2 text-[13px] font-medium text-neutral-500 leading-relaxed">
+        Трекер накопления валюты для голосований на музыкальных шоу. Вноси актуальный баланс и следи за прогнозом к релизу.
+      </p>
+
+      <!-- 3. Инфоблок 1: Предстоящий камбэк -->
+      <div class="mt-4 bg-white rounded-2xl px-4 py-3.5 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+          Предстоящий камбэк
+        </div>
+        <div id="comeback-title" class="mt-1 text-[15px] font-extrabold text-[#141416] leading-snug">
+          LEE KNOW (Stray Kids) — KNOW
+        </div>
+        <div class="mt-1.5 flex items-center gap-2 text-xs font-semibold text-neutral-600">
+          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #F04422;"></span>
+          <span id="comeback-date-label">19 января 2027 в 08:00 МСК</span>
+        </div>
+      </div>
+
+      <!-- 4. Инфоблоки 2 и 3: Сброс дня и Осталось дней сбора -->
+      <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+        <div class="bg-white rounded-2xl px-3.5 py-3 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <div class="text-[11px] font-semibold text-neutral-400 leading-tight">
+            Сброс дня (18:00 МСК)
+          </div>
+          <div id="reset-countdown" class="mt-1.5 text-[15px] font-extrabold text-[#141416] tabular-nums">
+            через — ч — м
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl px-3.5 py-3 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <div class="text-[11px] font-semibold text-neutral-400 leading-tight">
+            Осталось для сбора
+          </div>
+          <div id="cycles-count" class="mt-1.5 text-[15px] font-extrabold tabular-nums" style="color: #F04422;">
+            — дней
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Стек карточек приложений -->
+    <section id="cards-stack" class="flex flex-col flex-1 pb-4">
+      <!-- Карточки создаются один раз через JS для плавной CSS-анимации -->
+    </section>
+
+    <!-- Футер со сбросом -->
+    <footer class="mt-auto pt-4 flex flex-col items-center gap-1.5 text-center">
+      <button
+        id="open-reset-btn"
+        type="button"
+        class="text-xs font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-4 py-2 rounded-full"
+      >
+        Сбросить данные
+      </button>
+      <p class="text-[11px] text-neutral-400">
+        Прогресс сохраняется автоматически на твоём устройстве
+      </p>
+    </footer>
+  </main>
+
+  <!-- Модальное окно подтверждения сброса -->
+  <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-box">
+      <h2 id="modal-title" class="text-lg font-extrabold text-[#141416] mb-1.5">
+        Сбросить данные?
+      </h2>
+      <p class="text-sm text-neutral-600 mb-5 leading-relaxed">
+        Все введённые балансы вернутся к начальным значениям. Это действие нельзя отменить.
+      </p>
+      <div class="flex gap-2.5">
+        <button
+          id="cancel-reset-btn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl text-sm font-bold bg-neutral-100 text-neutral-800 hover:bg-neutral-200 transition-colors"
+        >
+          Отмена
+        </button>
+        <button
+          id="confirm-reset-btn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl text-sm font-bold text-white transition-opacity hover:opacity-90"
+          style="background-color: #F04422;"
+        >
+          Сбросить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее сообщение с поощрением -->
+  <div id="toast-notice" class="toast-notice" role="status" aria-live="polite">
+    <span class="toast-dot"></span>
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * КОНФИГУРАЦИЯ (удобно менять для будущих камбэков)
+     * =========================================================================
+     */
+    const CONFIG = {
+      storageKey: 'support_assistant_v2',
+      csvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaZu6PQG3B1ODzX8t_0S2w9krwedp552SKcomJEJWEM6h8MzNUH_Q29ZIiEmO5JdcZLBdBFWXGLjNO/pub?gid=0&single=true&output=csv',
+      comebackTitle: 'LEE KNOW (Stray Kids) — KNOW',
+      comebackDateLabel: '19 января 2027 в 08:00 МСК',
+      shortDate: '19.01',
+      deadlineISO: '2027-01-19T08:00:00+03:00',
+      totalDots: 30,
+      apps: [
+        {
+          id: 'idolchamp',
+          name: 'Idol Champ',
+          current: 475,
+          secondary: 652,
+          conversion_rate: 5,
+          target: 10000,
+          daily_min: 0,
+          vpn: false,
+          bg: '#EC3B8B',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#D62575'
+        },
+        {
+          id: 'muniverse',
+          name: 'Muniverse',
+          current: 1280,
+          target: 6000,
+          daily_min: 125,
+          vpn: true,
+          bg: '#27E693',
+          textColor: '#111214',
+          darkText: true,
+          badgeBg: '#141416',
+          badgeText: '#FFFFFF'
+        },
+        {
+          id: 'mubeat',
+          name: 'Mubeat',
+          current: 588,
+          target: 2500,
+          daily_min: 45,
+          vpn: true,
+          bg: 'linear-gradient(135deg, #6E82F5 0%, #984DF2 100%)',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#6B46E5'
+        },
+        {
+          id: 'higher',
+          name: 'Higher',
+          current: 624,
+          target: 2000,
+          daily_min: 71,
+          vpn: true,
+          bg: '#1C1C21',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#141416'
+        },
+        {
+          id: 'linc',
+          name: 'LiNC + tin',
+          current: 1171,
+          target: 1500,
+          daily_min: 144,
+          vpn: true,
+          bg: 'linear-gradient(135deg, #FF1F87 0%, #A932E0 100%)',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#D91A75'
+        },
+        {
+          id: 'fancast',
+          name: 'Coogong',
+          current: 3820,
+          target: 20000,
+          daily_min: 620,
+          vpn: false,
+          bg: 'linear-gradient(135deg, #0088FF 0%, #00C2FF 100%)',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#0077E6'
+        },
+        {
+          id: 'mnet',
+          name: 'Mnet+',
+          current: 0,
+          target: 0,
+          daily_min: 0,
+          noCollection: true,
+          vpn: true,
+          bg: '#141416',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#141416'
+        }
+      ]
+    };
+
+    /**
+     * Подписи валют (только текст, без эмодзи и иконок)
+     */
+    function getSubtitleHtml(appId) {
+      switch (appId) {
+        case 'idolchamp':
+          return 'Розовые + Синие сердца (5:1)';
+        case 'muniverse':
+          return 'Синие звёзды';
+        case 'mubeat':
+          return 'Сердца';
+        case 'higher':
+          return 'Рубины';
+        case 'linc':
+          return 'Пойнты';
+        case 'fancast':
+          return 'Голубые сердца';
+        case 'mnet':
+          return 'Без накопления';
+        default:
+          return '';
+      }
+    }
+
+    /**
+     * Логотипы приложений из локальной папки img/ (строго 44x44px для ровного выравнивания)
+     */
+    function getAppLogoHtml(appId) {
+      switch (appId) {
+        case 'idolchamp':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+              <img src="img/Idol%20Champ.png" alt="Idol Champ" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'muniverse':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-[#0A0A0C] shrink-0 shadow-sm overflow-hidden">
+              <img src="img/muniverse.png" alt="Muniverse" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'mubeat':
+          return `
+            <div class="w-11 h-11 rounded-[12px] shrink-0 shadow-sm border border-white/25 overflow-hidden">
+              <img src="img/Mubeat.png" alt="Mubeat" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'higher':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-[#111114] shrink-0 border border-white/15 shadow-sm overflow-hidden">
+              <img src="img/Higher.png" alt="Higher" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'linc':
+          return `
+            <div class="w-11 h-11 shrink-0 relative">
+              <div class="w-7 h-7 rounded-[8px] absolute top-0 left-0 shadow-sm border border-white/30 overflow-hidden">
+                <img src="img/LiNC.png" alt="LiNC" class="w-full h-full object-cover" />
+              </div>
+              <div class="w-7 h-7 rounded-[8px] bg-white absolute bottom-0 right-0 shadow-md border border-black/10 overflow-hidden">
+                <img src="img/tin.png" alt="tin" class="w-full h-full object-cover" />
+              </div>
+            </div>`;
+
+        case 'fancast':
+          return `
+            <div class="w-11 h-11 rounded-[12px] shrink-0 shadow-sm border border-white/25 overflow-hidden">
+              <img src="img/coogong.png" alt="Coogong" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'mnet':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-[#141416] shrink-0 shadow-sm border border-white/15 overflow-hidden">
+              <img src="img/Mnet.png" alt="Mnet+" class="w-full h-full object-cover" />
+            </div>`;
+
+        default:
+          return `<div class="w-11 h-11 rounded-[12px] bg-white/20 shrink-0"></div>`;
+      }
+    }
+
+    /**
+     * Состояние приложения
+     */
+    let appsData = [];
+    let expandedId = null;
+    const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
+    let dailyState = { cycleKey: '', done: {} };
+    let toastTimer = null;
+
+    const ENCOURAGEMENTS = [
+      'Ты молодец, так держать!',
+      'Отлично! Ещё один шаг к цели',
+      'Супер, продолжаем в том же духе!',
+      'Круто! Каждый голос приближает к победе',
+      'Сбор закрыт — ты умница!'
+    ];
+
+    /**
+     * Показ всплывающего поощрения внизу экрана
+     */
+    function showEncouragementToast(isAllDone) {
+      const toast = document.getElementById('toast-notice');
+      const textEl = document.getElementById('toast-text');
+      if (!toast || !textEl) return;
+
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+
+      if (isAllDone) {
+        textEl.textContent = 'Все приложения на сегодня закрыты! Ты супер!';
+        toast.classList.add('all-done');
+      } else {
+        const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+        textEl.textContent = msg;
+        toast.classList.remove('all-done');
+      }
+
+      toast.classList.add('show');
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, isAllDone ? 3500 : 2500);
+    }
+
+    /**
+     * Ключ текущих суток по МСК со сбросом в 18:00 МСК
+     */
+    function getMoscowCycleKey() {
+      const mskOffsetMs = 3 * 60 * 60 * 1000;
+      const mskNow = new Date(Date.now() + mskOffsetMs);
+      const shifted = new Date(mskNow.getTime() - 18 * 60 * 60 * 1000);
+      const y = shifted.getUTCFullYear();
+      const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(shifted.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * Загрузка и сохранение дневных галочек (с автосбросом в 18:00 МСК)
+     */
+    function loadDailyState() {
+      const currentCycleKey = getMoscowCycleKey();
+      try {
+        const saved = localStorage.getItem(DAILY_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.cycleKey === currentCycleKey && parsed.done && typeof parsed.done === 'object') {
+            return { cycleKey: currentCycleKey, done: parsed.done };
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка чтения дневных отметок:', e);
+      }
+      const fresh = { cycleKey: currentCycleKey, done: {} };
+      saveDailyState(fresh);
+      return fresh;
+    }
+
+    function saveDailyState(state = dailyState) {
+      try {
+        localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Ошибка сохранения дневных отметок:', e);
+      }
+    }
+
+    /**
+     * Форматирование чисел с пробелами (10 000)
+     */
+    function formatNum(n) {
+      const num = Number.isFinite(n) ? Math.floor(n) : 0;
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    /**
+     * Парсинг ввода (оставляем только цифры)
+     */
+    function parseNum(str) {
+      const cleaned = String(str).replace(/[^\d]/g, '');
+      return cleaned === '' ? 0 : parseInt(cleaned, 10);
+    }
+
+    /**
+     * Загрузка и сохранение в localStorage
+     */
+    function loadData() {
+      const defaults = JSON.parse(JSON.stringify(CONFIG.apps));
+      try {
+        const saved = localStorage.getItem(CONFIG.storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            return defaults.map(defApp => {
+              const found = parsed.find(p => p.id === defApp.id);
+              if (found) {
+                defApp.current = typeof found.current === 'number' ? found.current : defApp.current;
+                if (typeof defApp.secondary === 'number' && typeof found.secondary === 'number') {
+                  defApp.secondary = found.secondary;
+                }
+              }
+              return defApp;
+            });
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка чтения localStorage:', e);
+      }
+      return defaults;
+    }
+
+    function saveData() {
+      try {
+        const minimal = appsData.map(a => ({
+          id: a.id,
+          current: a.current,
+          ...(typeof a.secondary === 'number' ? { secondary: a.secondary } : {})
+        }));
+        localStorage.setItem(CONFIG.storageKey, JSON.stringify(minimal));
+      } catch (e) {
+        console.error('Ошибка сохранения в localStorage:', e);
+      }
+    }
+
+    /**
+     * Расчёт времени по Москве (UTC+3)
+     */
+    function getMoscowTimeStats() {
+      const nowMs = Date.now();
+      const deadlineMs = new Date(CONFIG.deadlineISO).getTime();
+      const diffMs = deadlineMs - nowMs;
+
+      if (diffMs <= 0) {
+        return { cycles: 0, resetText: 'Финиш!' };
+      }
+
+      const cycles = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+
+      const mskOffsetMs = 3 * 60 * 60 * 1000;
+      const mskNow = new Date(nowMs + mskOffsetMs);
+
+      const nextResetMsk = new Date(mskNow.getTime());
+      nextResetMsk.setUTCHours(18, 0, 0, 0);
+      if (mskNow.getTime() >= nextResetMsk.getTime()) {
+        nextResetMsk.setUTCDate(nextResetMsk.getUTCDate() + 1);
+      }
+
+      const remSec = Math.max(0, Math.floor((nextResetMsk.getTime() - mskNow.getTime()) / 1000));
+      const hrs = Math.floor(remSec / 3600);
+      const mins = Math.floor((remSec % 3600) / 60);
+
+      return {
+        cycles,
+        resetText: `через ${hrs} ч ${String(mins).padStart(2, '0')} м`
+      };
+    }
+
+    function pluralDays(n) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return `${n} день`;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} дня`;
+      return `${n} дней`;
+    }
+
+    /**
+     * Извлечение короткой даты DD.MM из CONFIG.deadlineISO
+     */
+    function getShortDeadlineDate() {
+      const match = String(CONFIG.deadlineISO || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) {
+        return `${match[3]}.${match[2]}`;
+      }
+      return CONFIG.shortDate || '19.01';
+    }
+
+    /**
+     * Расчёт итогового баланса (с учётом конвертации 5:1 для Idol Champ)
+     */
+    function getEffectiveTotal(app) {
+      let total = app.current || 0;
+      if (typeof app.secondary === 'number' && app.conversion_rate > 0) {
+        total += Math.floor(app.secondary / app.conversion_rate);
+      }
+      return total;
+    }
+
+    /**
+     * Точечный прогресс-бар (30 точек)
+     */
+    function getDotsHtml(effTotal, target, darkText) {
+      const ratio = target > 0 ? Math.min(effTotal / target, 1) : 0;
+      const filledCount = Math.round(ratio * CONFIG.totalDots);
+      const fillColor = darkText ? '#111214' : '#FFFFFF';
+      const emptyColor = darkText ? 'rgba(17, 18, 20, 0.16)' : 'rgba(255, 255, 255, 0.25)';
+
+      let dots = '';
+      for (let i = 0; i < CONFIG.totalDots; i++) {
+        const isFilled = i < filledCount;
+        dots += `<span class="dot-item ${isFilled ? 'filled' : 'empty'}" style="background-color: ${isFilled ? fillColor : emptyColor};"></span>`;
+      }
+      return dots;
+    }
+
+    /**
+     * Блок прогноза (2 строчки)
+     */
+    function getForecastHtml(app, effTotal, cycles) {
+      if (!app.daily_min || app.daily_min <= 0) return '';
+
+      const potential = app.daily_min * cycles;
+      const shortDate = getShortDeadlineDate();
+      const mutedClass = app.darkText ? 'text-black/70' : 'text-white/80';
+      const strongClass = app.darkText ? 'text-[#111214]' : 'text-white';
+      const dividerClass = app.darkText ? 'border-black/10' : 'border-white/20';
+
+      let statusText = '';
+      if (effTotal >= app.target) {
+        statusText = 'Цель достигнута!';
+      } else if (effTotal + potential >= app.target) {
+        const margin = (effTotal + potential) - app.target;
+        statusText = `Шанс достичь цели: 100% (запас +${formatNum(margin)})`;
+      } else {
+        const projected = effTotal + potential;
+        const pct = app.target > 0 ? Math.round((projected / app.target) * 100) : 0;
+        statusText = `Макс. к ${shortDate}: ${pct}% (${formatNum(projected)})`;
+      }
+
+      return `
+        <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
+          <div class="text-xs font-medium ${mutedClass}">
+            До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">+${formatNum(potential)}</span>
+          </div>
+          <div class="text-xs font-extrabold ${strongClass}">
+            ${statusText}
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Рендер и обновление визуального состояния дневной галочки
+     */
+    function updateDailyToggleUI(card, app) {
+      const btn = card.querySelector('.js-daily-toggle');
+      if (!btn) return;
+
+      const isDone = Boolean(dailyState.done[app.id]);
+      const box = btn.querySelector('.js-daily-box');
+      const checkSvg = btn.querySelector('.js-daily-check');
+
+      btn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+
+      if (isDone) {
+        box.style.backgroundColor = app.badgeBg;
+        box.style.borderColor = app.badgeBg;
+        checkSvg.style.color = app.badgeText;
+        checkSvg.style.opacity = '1';
+      } else {
+        box.style.backgroundColor = 'transparent';
+        box.style.borderColor = app.darkText ? 'rgba(17, 18, 20, 0.45)' : 'rgba(255, 255, 255, 0.65)';
+        checkSvg.style.opacity = '0';
+      }
+    }
+
+    /**
+     * Первичная отрисовка карточек (вызывается один раз, чтобы CSS-анимация работала плавно)
+     */
+    function buildCardsDOM() {
+      const container = document.getElementById('cards-stack');
+      const { cycles } = getMoscowTimeStats();
+      container.innerHTML = '';
+
+      appsData.forEach((app) => {
+        const isExpanded = app.id === expandedId;
+        const effTotal = getEffectiveTotal(app);
+        const pct = app.target > 0 ? Math.min(100, Math.round((effTotal / app.target) * 100)) : 0;
+        const isDual = typeof app.secondary === 'number';
+
+        const textMain = app.darkText ? 'text-[#111214]' : 'text-white';
+        const textSub = app.darkText ? 'text-black/70' : 'text-white/80';
+        const dividerClass = app.darkText ? 'border-black/10' : 'border-white/20';
+        const vpnBadgeClass = app.darkText
+          ? 'bg-black/15 text-[#111214]'
+          : 'bg-white/20 text-white';
+        const inputBg = app.darkText
+          ? 'bg-black/[0.08] focus:bg-black/[0.14] text-[#111214]'
+          : 'bg-white/20 focus:bg-white/30 text-white';
+
+        const card = document.createElement('article');
+        card.className = `wallet-card ${isExpanded ? 'expanded' : ''}`;
+        card.style.background = app.bg;
+        card.dataset.id = app.id;
+
+        card.innerHTML = `
+          <div class="card-inner-pad">
+            <!-- Шапка карточки (выравнивание по верхнему краю) -->
+            <div class="flex items-start justify-between gap-2.5">
+              <!-- Левая часть: иконка 44x44 + название + VPN + валюта -->
+              <div class="flex items-start gap-3 min-w-0">
+                ${getAppLogoHtml(app.id)}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h2 class="text-[15px] font-extrabold tracking-tight leading-tight truncate ${textMain}">
+                      ${app.name}
+                    </h2>
+                    ${app.vpn ? `
+                      <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${vpnBadgeClass}">
+                        VPN
+                      </span>
+                    ` : ''}
+                  </div>
+                  <div class="mt-0.5 text-[11px] font-semibold truncate ${textSub}">
+                    ${getSubtitleHtml(app.id)}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Правая часть: баланс + контрастная плашка процента -->
+              <div class="flex items-start gap-2 shrink-0">
+                ${app.noCollection ? `
+                  <div class="text-right">
+                    <div class="text-[13px] font-extrabold leading-tight ${textMain}">—</div>
+                  </div>
+                  <span
+                    class="px-2 py-1 rounded-full text-[11px] font-black leading-none shadow-sm"
+                    style="background-color: ${app.badgeBg}; color: ${app.badgeText};"
+                  >
+                    —
+                  </span>
+                ` : `
+                  <div class="text-right">
+                    <div class="js-header-total text-[13px] font-extrabold tabular-nums leading-tight ${textMain}">
+                      ${formatNum(effTotal)}
+                    </div>
+                    <div class="js-header-target text-[10px] font-semibold tabular-nums leading-tight ${textSub}">
+                      / ${formatNum(app.target)}
+                    </div>
+                  </div>
+                  <span
+                    class="js-pct-badge px-2 py-1 rounded-full text-[11px] font-black tabular-nums leading-none shadow-sm"
+                    style="background-color: ${app.badgeBg}; color: ${app.badgeText};"
+                  >
+                    ${pct}%
+                  </span>
+                `}
+              </div>
+            </div>
+
+            <!-- Подпись Подробнее / Свернуть и дневная галочка -->
+            <div class="pl-14 mt-2.5 flex items-center justify-between gap-2">
+              <span class="js-toggle-hint text-[11px] font-semibold ${textSub}">
+                ${isExpanded ? 'Свернуть' : 'Подробнее'}
+              </span>
+              ${app.noCollection ? '' : `
+                <button
+                  type="button"
+                  class="js-daily-toggle inline-flex items-center gap-1.5 text-[11px] font-semibold ${textSub} hover:opacity-100 transition-opacity py-0.5"
+                  data-id="${app.id}"
+                  aria-pressed="false"
+                >
+                  <span>Сегодня выполнено</span>
+                  <span class="js-daily-box w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center transition-colors shrink-0">
+                    <svg class="js-daily-check w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0;">
+                      <path d="M2.2 6.2L4.8 8.8L9.8 3.4" />
+                    </svg>
+                  </span>
+                </button>
+              `}
+            </div>
+
+            <!-- Раскрывающаяся часть (CSS Grid transition) -->
+            <div class="card-body-wrap">
+              <div class="card-body-inner">
+                ${app.noCollection ? `
+                  <div class="mt-4 pt-3 border-t ${dividerClass} text-xs leading-relaxed space-y-2 ${textSub}">
+                    <p class="font-semibold ${textMain}">
+                      Накопление валюты не требуется — голосование бесплатное с просмотром рекламы.
+                    </p>
+                    <p>
+                      M Countdown: пре-голосование (пт 08:00 – пн 03:00 МСК) и лайв-голосование (чт 12:00 – ~13:00 МСК). Лимит: до 5 голосов в день с одного устройства.
+                    </p>
+                  </div>
+                ` : `
+                  <!-- Крупная цифра баланса -->
+                  <div class="mt-5 mb-4 flex items-baseline gap-2 flex-wrap">
+                    <span class="js-big-total text-[42px] font-black tracking-tight tabular-nums leading-none ${textMain}">
+                      ${formatNum(effTotal)}
+                    </span>
+                    <span class="js-big-target text-sm font-bold tabular-nums ${textSub}">
+                      / ${formatNum(app.target)}
+                    </span>
+                  </div>
+
+                  <!-- Точечный прогресс-бар -->
+                  <div class="js-dot-matrix dot-matrix mb-5">
+                    ${getDotsHtml(effTotal, app.target, app.darkText)}
+                  </div>
+
+                  <!-- Поля редактирования -->
+                  <div class="js-inputs-area" onclick="event.stopPropagation()">
+                    ${isDual ? `
+                      <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label class="block text-[11px] font-bold mb-1.5 ${textSub}">
+                            Розовые сердца
+                          </label>
+                          <input
+                            type="text"
+                            inputmode="numeric"
+                            data-field="current"
+                            data-id="${app.id}"
+                            value="${formatNum(app.current)}"
+                            class="js-balance-input w-full rounded-2xl px-3.5 py-2.5 text-base font-extrabold tabular-nums outline-none transition-colors ${inputBg}"
+                          />
+                        </div>
+                        <div>
+                          <label class="block text-[11px] font-bold mb-1.5 ${textSub}">
+                            Синие сердца
+                          </label>
+                          <input
+                            type="text"
+                            inputmode="numeric"
+                            data-field="secondary"
+                            data-id="${app.id}"
+                            value="${formatNum(app.secondary)}"
+                            class="js-balance-input w-full rounded-2xl px-3.5 py-2.5 text-base font-extrabold tabular-nums outline-none transition-colors ${inputBg}"
+                          />
+                        </div>
+                      </div>
+                    ` : `
+                      <div>
+                        <label class="block text-[11px] font-bold mb-1.5 ${textSub}">
+                          Текущий баланс
+                        </label>
+                        <input
+                          type="text"
+                          inputmode="numeric"
+                          data-field="current"
+                          data-id="${app.id}"
+                          value="${formatNum(app.current)}"
+                          class="js-balance-input w-full rounded-2xl px-4 py-2.5 text-base font-extrabold tabular-nums outline-none transition-colors ${inputBg}"
+                        />
+                      </div>
+                    `}
+                  </div>
+
+                  <!-- Блок прогноза -->
+                  <div class="js-forecast-box">
+                    ${getForecastHtml(app, effTotal, cycles)}
+                  </div>
+                `}
+
+                <!-- Статус VPN -->
+                <div class="mt-4 pt-3 border-t ${dividerClass} text-xs font-semibold ${textSub}">
+                  ${app.vpn ? 'VPN нужен' : 'VPN не нужен'}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Обработчик дневной галочки (не раскрывает/не закрывает карточку)
+        const dailyBtn = card.querySelector('.js-daily-toggle');
+        if (dailyBtn) {
+          updateDailyToggleUI(card, app);
+          dailyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const currentCycleKey = getMoscowCycleKey();
+            if (dailyState.cycleKey !== currentCycleKey) {
+              dailyState = { cycleKey: currentCycleKey, done: {} };
+            }
+            const nextState = !dailyState.done[app.id];
+            dailyState.done[app.id] = nextState;
+            saveDailyState();
+            updateDailyToggleUI(card, app);
+
+            if (nextState) {
+              const collectible = appsData.filter(a => !a.noCollection);
+              const allDone = collectible.length > 0 && collectible.every(a => dailyState.done[a.id]);
+              showEncouragementToast(allDone);
+            }
+          });
+        }
+
+        // Плавное переключение аккордеона без перерисовки DOM
+        card.addEventListener('click', () => {
+          toggleAccordion(app.id);
+        });
+
+        container.appendChild(card);
+      });
+
+      attachInputListeners();
+    }
+
+    /**
+     * Плавное открытие/закрытие карточек через переключение класса .expanded
+     */
+    function toggleAccordion(clickedId) {
+      const allCards = document.querySelectorAll('.wallet-card');
+      const isAlreadyOpen = expandedId === clickedId;
+      expandedId = isAlreadyOpen ? null : clickedId;
+
+      allCards.forEach(card => {
+        const isNowOpen = card.dataset.id === expandedId;
+        if (isNowOpen) {
+          card.classList.add('expanded');
+        } else {
+          card.classList.remove('expanded');
+        }
+        const hint = card.querySelector('.js-toggle-hint');
+        if (hint) {
+          hint.textContent = isNowOpen ? 'Свернуть' : 'Подробнее';
+        }
+      });
+    }
+
+    /**
+     * Живое обновление данных внутри конкретной карточки
+     */
+    function updateCardLive(appId) {
+      const app = appsData.find(a => a.id === appId);
+      if (!app || app.noCollection) return;
+
+      const card = document.querySelector(`.wallet-card[data-id="${appId}"]`);
+      if (!card) return;
+
+      const { cycles } = getMoscowTimeStats();
+      const effTotal = getEffectiveTotal(app);
+      const pct = app.target > 0 ? Math.min(100, Math.round((effTotal / app.target) * 100)) : 0;
+
+      const headerTotal = card.querySelector('.js-header-total');
+      if (headerTotal) headerTotal.textContent = formatNum(effTotal);
+
+      const headerTarget = card.querySelector('.js-header-target');
+      if (headerTarget) headerTarget.textContent = `/ ${formatNum(app.target)}`;
+
+      const pctBadge = card.querySelector('.js-pct-badge');
+      if (pctBadge) pctBadge.textContent = `${pct}%`;
+
+      const bigTotal = card.querySelector('.js-big-total');
+      if (bigTotal) bigTotal.textContent = formatNum(effTotal);
+
+      const bigTarget = card.querySelector('.js-big-target');
+      if (bigTarget) bigTarget.textContent = `/ ${formatNum(app.target)}`;
+
+      const dotMatrix = card.querySelector('.js-dot-matrix');
+      if (dotMatrix) dotMatrix.innerHTML = getDotsHtml(effTotal, app.target, app.darkText);
+
+      const forecastBox = card.querySelector('.js-forecast-box');
+      if (forecastBox) forecastBox.innerHTML = getForecastHtml(app, effTotal, cycles);
+    }
+
+    /**
+     * Обработчики для полей ввода
+     */
+    function attachInputListeners() {
+      const inputs = document.querySelectorAll('.js-balance-input');
+      inputs.forEach(input => {
+        input.addEventListener('input', (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.field;
+          const app = appsData.find(a => a.id === id);
+          if (!app) return;
+
+          app[field] = parseNum(e.target.value);
+          saveData();
+          updateCardLive(id);
+        });
+
+        input.addEventListener('blur', (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.field;
+          const app = appsData.find(a => a.id === id);
+          if (!app) return;
+
+          e.target.value = formatNum(app[field]);
+        });
+
+        input.addEventListener('focus', (e) => {
+          const id = e.target.dataset.id;
+          const field = e.target.dataset.field;
+          const app = appsData.find(a => a.id === id);
+          if (app) {
+            e.target.value = app[field] === 0 ? '' : String(app[field]);
+          }
+        });
+
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.target.blur();
+          }
+        });
+      });
+    }
+
+    /**
+     * Обновление таймера в шапке, прогнозов и автосброс дневных галочек в 18:00 МСК
+     */
+    function updateHeaderTimer() {
+      const { cycles, resetText } = getMoscowTimeStats();
+      document.getElementById('reset-countdown').textContent = resetText;
+      document.getElementById('cycles-count').textContent = pluralDays(cycles);
+
+      const currentCycleKey = getMoscowCycleKey();
+      if (dailyState.cycleKey !== currentCycleKey) {
+        dailyState = { cycleKey: currentCycleKey, done: {} };
+        saveDailyState();
+        appsData.forEach(app => {
+          const card = document.querySelector(`.wallet-card[data-id="${app.id}"]`);
+          if (card) updateDailyToggleUI(card, app);
+        });
+      }
+
+      appsData.forEach(app => updateCardLive(app.id));
+    }
+
+    /**
+     * Модальное окно сброса данных
+     */
+    function setupResetModal() {
+      const modal = document.getElementById('reset-modal');
+      const openBtn = document.getElementById('open-reset-btn');
+      const cancelBtn = document.getElementById('cancel-reset-btn');
+      const confirmBtn = document.getElementById('confirm-reset-btn');
+
+      openBtn.addEventListener('click', () => modal.classList.add('open'));
+      cancelBtn.addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+
+      confirmBtn.addEventListener('click', () => {
+        appsData = JSON.parse(JSON.stringify(CONFIG.apps));
+        saveData();
+        buildCardsDOM();
+        updateHeaderTimer();
+        modal.classList.remove('open');
+      });
+    }
+
+    /**
+     * Парсер CSV с поддержкой кавычек, запятых внутри полей и \r\n
+     */
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+
+      return rows;
+    }
+
+    /**
+     * Форматирование даты YYYY-MM-DD и времени HH:MM в русский формат
+     */
+    function formatRussianDate(dateStr, timeStr) {
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return null;
+      const year = parseInt(parts[0], 10);
+      const monthIdx = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+
+      const months = [
+        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+      ];
+      if (!year || monthIdx < 0 || monthIdx > 11 || !day) return null;
+
+      const dd = String(day).padStart(2, '0');
+      const mm = String(monthIdx + 1).padStart(2, '0');
+      const time = timeStr || '08:00';
+
+      return {
+        label: `${day} ${months[monthIdx]} ${year} в ${time} МСК`,
+        shortDate: `${dd}.${mm}`,
+        iso: `${dateStr}T${time}:00+03:00`
+      };
+    }
+
+    /**
+     * Фоновая синхронизация настроек камбэка и целей из Google Sheets CSV
+     */
+    async function syncFromGoogleSheet() {
+      if (!CONFIG.csvUrl) return;
+      try {
+        const response = await fetch(CONFIG.csvUrl);
+        if (!response.ok) return;
+        const csvText = await response.text();
+        const rows = parseCSV(csvText);
+
+        const kv = {};
+        rows.forEach(cols => {
+          if (cols.length >= 3 && cols[0]) {
+            kv[cols[0].trim()] = cols[2].trim();
+          }
+        });
+
+        if (kv.comeback_title) {
+          CONFIG.comebackTitle = kv.comeback_title;
+          document.getElementById('comeback-title').textContent = CONFIG.comebackTitle;
+        }
+
+        if (kv.comeback_date) {
+          const parsedDate = formatRussianDate(kv.comeback_date, kv.comeback_time || '08:00');
+          if (parsedDate) {
+            CONFIG.deadlineISO = parsedDate.iso;
+            CONFIG.comebackDateLabel = parsedDate.label;
+            CONFIG.shortDate = parsedDate.shortDate;
+            document.getElementById('comeback-date-label').textContent = CONFIG.comebackDateLabel;
+          }
+        }
+
+        const targetMap = {
+          target_idolchamp: 'idolchamp',
+          target_muniverse: 'muniverse',
+          target_mubeat: 'mubeat',
+          target_higher: 'higher',
+          target_linc: 'linc',
+          target_coogong: 'fancast'
+        };
+
+        Object.entries(targetMap).forEach(([csvKey, appId]) => {
+          if (kv[csvKey] !== undefined && kv[csvKey] !== '') {
+            const newTarget = parseNum(kv[csvKey]);
+            const cfgApp = CONFIG.apps.find(a => a.id === appId);
+            if (cfgApp) cfgApp.target = newTarget;
+            const liveApp = appsData.find(a => a.id === appId);
+            if (liveApp) liveApp.target = newTarget;
+          }
+        });
+
+        updateHeaderTimer();
+      } catch (e) {
+        // При отсутствии сети или ошибке загрузки тихо оставляем значения по умолчанию
+      }
+    }
+
+    /**
+     * Инициализация
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('comeback-title').textContent = CONFIG.comebackTitle;
+      document.getElementById('comeback-date-label').textContent = CONFIG.comebackDateLabel;
+
+      appsData = loadData();
+      dailyState = loadDailyState();
+      buildCardsDOM();
+      updateHeaderTimer();
+      setupResetModal();
+      syncFromGoogleSheet();
+
+      setInterval(updateHeaderTimer, 60000);
+    });
+  </script>
+</body>
+</html>
