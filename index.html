@@ -643,11 +643,11 @@
       <!-- Состояние: не подключено -->
       <div id="sync-disconnected-view">
         <p class="text-xs text-neutral-500 leading-relaxed mb-4">
-          Введи обезличенный код из Telegram-бота, чтобы балансы и галочки автоматически обновлялись на всех твоих устройствах.
+          Введи обезличенный <span translate="no" class="notranslate">ID</span> из Telegram-бота, чтобы балансы и галочки автоматически обновлялись на всех твоих устройствах.
         </p>
 
         <label for="sync-code-input" class="block text-[11px] font-bold text-neutral-500 mb-1.5">
-          Код синхронизации
+          <span translate="no" class="notranslate">ID</span> синхронизации
         </label>
         <input
           id="sync-code-input"
@@ -676,11 +676,11 @@
           rel="noopener noreferrer"
           class="js-bot-link mt-2.5 w-full py-2.5 px-3 rounded-2xl text-xs font-bold bg-[#229ED9]/10 text-[#1B84B8] hover:bg-[#229ED9]/15 transition-colors flex items-center justify-center gap-1.5"
         >
-          <span>Получить код в Telegram-боте</span>
+          <span>Получить <span translate="no" class="notranslate">ID</span> в Telegram-боте</span>
         </a>
 
         <p class="mt-3 text-[11px] text-neutral-400 leading-relaxed text-center">
-          Имя и @username не сохраняются — код нужен только для обмена цифрами между устройствами.
+          Имя и @username не сохраняются — <span translate="no" class="notranslate">ID</span> нужен только для обмена цифрами между устройствами.
         </p>
       </div>
 
@@ -693,7 +693,7 @@
         <div class="rounded-2xl bg-neutral-100 px-3.5 py-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
             <div class="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-              Твой код
+              Твой <span translate="no" class="notranslate">ID</span>
             </div>
             <div id="sync-code-display" translate="no" class="notranslate mt-0.5 text-sm font-black tracking-wider text-[#141416] tabular-nums">
               —
@@ -2288,9 +2288,9 @@
             syncState.updatedAt = '';
             saveSyncState();
             syncStatus = 'error';
-            syncErrorText = 'Код не найден или удалён в боте';
+            syncErrorText = 'ID не найден или удалён в боте';
             updateSyncUI();
-            if (!silent) showToast('Код синхронизации отключён или удалён в боте', 'error', 3400);
+            if (!silent) showToast('ID синхронизации отключён или удалён в боте', 'error', 3400);
             return false;
           }
           throw new Error((data && data.error) || 'save_failed');
@@ -2328,7 +2328,7 @@
         syncStatus = 'error';
         syncErrorText = 'Не указан URL API в CONFIG.syncApiUrl';
         updateSyncUI();
-        if (showFeedback) showToast('Укажи syncApiUrl в настройках кода', 'error', 3400);
+        if (showFeedback) showToast('Укажи syncApiUrl в настройках трекера', 'error', 3400);
         return { ok: false, error: 'not_configured' };
       }
       if (isPulling && !isConnectFlow) {
@@ -2362,9 +2362,9 @@
               saveSyncState();
             }
             syncStatus = isConnectFlow ? (syncState.id ? 'ok' : 'off') : 'error';
-            syncErrorText = 'Код не найден или удалён в боте';
+            syncErrorText = 'ID не найден или удалён в боте';
             updateSyncUI();
-            if (showFeedback) showToast('Код не найден или удалён в боте', 'error', 3400);
+            if (showFeedback) showToast('ID не найден или удалён в боте', 'error', 3400);
             return { ok: false, error: 'not_found' };
           }
           throw new Error((data && data.error) || 'load_failed');
@@ -2391,7 +2391,7 @@
           saveSyncState();
           const pushed = await pushToCloud({ silent: true });
           if (showFeedback) {
-            showToast(pushed ? 'Синхронизация подключена!' : 'Код сохранён — отправим при связи');
+            showToast(pushed ? 'Синхронизация подключена!' : 'ID сохранён — отправим при связи');
           }
         } else {
           syncStatus = 'ok';
@@ -2466,11 +2466,11 @@
       connectBtn.addEventListener('click', async () => {
         const code = normalizeSyncId(codeInput.value);
         if (!/^[A-Z0-9-]{4,24}$/.test(code)) {
-          showModalError('Проверь формат кода — его можно скопировать в Telegram-боте.');
+          showModalError('Проверь формат ID — его можно скопировать в Telegram-боте.');
           return;
         }
         if (!isSyncApiConfigured()) {
-          showModalError('В коде трекера ещё не указан CONFIG.syncApiUrl.');
+          showModalError('В настройках трекера ещё не указан CONFIG.syncApiUrl.');
           return;
         }
 
@@ -2492,7 +2492,7 @@
           closeModal();
           showToast(result.hasData ? 'Данные с других устройств загружены!' : 'Синхронизация подключена!');
         } else if (result.error === 'not_found') {
-          showModalError('Код не найден. Проверь его в разделе «Мои устройства (ID)» в боте.');
+          showModalError('ID не найден. Проверь его в разделе «Мои устройства (ID)» в боте.');
         } else {
           showModalError('Не удалось подключиться. Попробуй ещё раз через минуту.');
         }
@@ -3572,6 +3572,9 @@
                         />
                       </div>
                     `}
+                    <p class="mt-1.5 text-[11px] font-medium ${textSub}">
+                      Введи свой текущий баланс
+                    </p>
                   </div>
 
                   <!-- Чек-лист ежедневных активностей -->
