@@ -145,6 +145,16 @@
       margin: 0;
     }
 
+    /* Пульсация индикатора во время синхронизации */
+    @keyframes syncPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .sync-dot-pulse {
+      animation: syncPulse 1.1s ease-in-out infinite;
+    }
+
     /* Модальные окна */
     .modal-backdrop {
       position: fixed;
@@ -188,7 +198,7 @@
       overscroll-behavior: contain;
     }
 
-    /* Всплывающее поощрение (тост) внизу экрана */
+    /* Всплывающее сообщение (тост) внизу экрана */
     .toast-notice {
       position: fixed;
       left: 50%;
@@ -236,16 +246,36 @@
     .toast-notice.all-done .toast-dot {
       background-color: #FFFFFF;
     }
+
+    .toast-notice.error-toast {
+      background: #141416;
+      border: 1px solid rgba(240, 68, 34, 0.55);
+    }
   </style>
 </head>
 <body>
 
   <main class="app-shell">
-    <!-- 1 & 2. Главный заголовок и описание -->
+    <!-- 1 & 2. Главный заголовок, кнопка синхронизации и описание -->
     <header class="mb-5">
-      <h1 class="text-[28px] font-black tracking-tight text-[#141416] leading-tight">
-        Ассистент <span translate="no" class="notranslate">STAY</span>
-      </h1>
+      <div class="flex items-center justify-between gap-2">
+        <h1 class="text-[28px] font-black tracking-tight text-[#141416] leading-tight">
+          Ассистент <span translate="no" class="notranslate">STAY</span>
+        </h1>
+        <button
+          id="open-sync-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-black/[0.06] shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:bg-neutral-50 transition-colors shrink-0"
+          title="Синхронизация устройств"
+          aria-label="Синхронизация устройств"
+        >
+          <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-neutral-300 shrink-0"></span>
+          <span id="header-sync-label" class="text-[11px] font-bold text-neutral-600 leading-none">
+            Синхр.
+          </span>
+        </button>
+      </div>
+
       <p class="mt-2 text-[13px] font-medium text-neutral-500 leading-relaxed">
         Трекер накопления валюты для голосований на музыкальных шоу. Вноси актуальный баланс и следи за прогнозом к релизу.
       </p>
@@ -340,8 +370,36 @@
       <!-- Карточки создаются один раз через JS для плавной CSS-анимации -->
     </section>
 
-    <!-- Футер со сбросом и часовым поясом -->
-    <footer class="mt-auto pt-4 flex flex-col items-center gap-1 text-center">
+    <!-- Кнопка перехода в Telegram-бот -->
+    <a
+      id="telegram-bot-card"
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="js-bot-link mt-1 mb-2 bg-white rounded-2xl px-4 py-3.5 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:bg-neutral-50 transition-colors flex items-center justify-between gap-3"
+    >
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[#229ED9]/10 text-[#229ED9] flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M21.93 4.62a1 1 0 0 0-1.08-.14L2.63 12.1a1 1 0 0 0 .06 1.87l4.64 1.54 1.79 5.38a1 1 0 0 0 1.73.31l2.49-2.8 4.49 3.31a1 1 0 0 0 1.56-.57l3.01-15.49a1 1 0 0 0-.47-1.03Zm-4.08 3.21-8.08 7.36a.75.75 0 0 0-.23.43l-.34 2.52-.97-2.92a.75.75 0 0 1 .33-.87l9.29-5.52a.35.35 0 0 1 0 .56Z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[14px] font-extrabold text-[#141416] leading-tight">
+            Бот в <span translate="no" class="notranslate">Telegram</span>
+          </div>
+          <div class="mt-0.5 text-[11px] font-medium text-neutral-500 leading-snug">
+            Напоминания, гайды и синхронизация устройств
+          </div>
+        </div>
+      </div>
+      <svg class="w-4 h-4 text-neutral-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 18l6-6-6-6" />
+      </svg>
+    </a>
+
+    <!-- Футер со сбросом, часовым поясом и статусом хранения -->
+    <footer class="mt-auto pt-3 flex flex-col items-center gap-1 text-center">
       <button
         id="open-reset-btn"
         type="button"
@@ -356,9 +414,13 @@
       >
         Часовой пояс: Авто
       </button>
-      <p class="mt-0.5 text-[11px] text-neutral-400">
+      <button
+        id="footer-sync-btn"
+        type="button"
+        class="mt-0.5 text-[11px] font-medium text-neutral-400 hover:text-neutral-700 transition-colors px-3 py-1 rounded-full"
+      >
         Прогресс сохраняется автоматически на твоём устройстве
-      </p>
+      </button>
     </footer>
   </main>
 
@@ -368,10 +430,13 @@
       <h2 id="modal-title" class="text-lg font-extrabold text-[#141416] mb-1.5">
         Сбросить данные?
       </h2>
-      <p class="text-sm text-neutral-600 mb-5 leading-relaxed">
+      <p class="text-sm text-neutral-600 mb-3 leading-relaxed">
         Все введённые балансы вернутся к начальным значениям. Это действие нельзя отменить.
       </p>
-      <div class="flex gap-2.5">
+      <p id="reset-sync-warning" class="hidden text-xs font-semibold text-[#F04422] mb-4 leading-relaxed">
+        Синхронизация включена: сброс обновит данные и на других подключённых устройствах.
+      </p>
+      <div class="flex gap-2.5 mt-2">
         <button
           id="cancel-reset-btn"
           type="button"
@@ -386,6 +451,125 @@
           style="background-color: #F04422;"
         >
           Сбросить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно синхронизации устройств -->
+  <div id="sync-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="modal-box">
+      <div class="flex items-start justify-between gap-2 mb-1.5">
+        <h2 id="sync-modal-title" class="text-lg font-extrabold text-[#141416]">
+          Синхронизация
+        </h2>
+        <button
+          id="close-sync-btn"
+          type="button"
+          class="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Состояние: не подключено -->
+      <div id="sync-disconnected-view">
+        <p class="text-xs text-neutral-500 leading-relaxed mb-4">
+          Введи обезличенный код из Telegram-бота, чтобы балансы и галочки автоматически обновлялись на всех твоих устройствах.
+        </p>
+
+        <label for="sync-code-input" class="block text-[11px] font-bold text-neutral-500 mb-1.5">
+          Код синхронизации
+        </label>
+        <input
+          id="sync-code-input"
+          type="text"
+          translate="no"
+          placeholder="XXXX-XXXX-XXXX"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          class="notranslate w-full rounded-2xl bg-neutral-100 focus:bg-neutral-200/70 px-4 py-3 text-center text-sm font-extrabold tracking-widest uppercase text-[#141416] placeholder:text-neutral-400 outline-none transition-colors"
+        />
+        <div id="sync-modal-error" class="hidden mt-2 text-xs font-semibold text-[#F04422] leading-snug"></div>
+
+        <button
+          id="connect-sync-btn"
+          type="button"
+          class="mt-3 w-full py-3 rounded-2xl text-sm font-bold text-white transition-opacity hover:opacity-90"
+          style="background-color: #141416;"
+        >
+          Подключить
+        </button>
+
+        <a
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="js-bot-link mt-2.5 w-full py-2.5 px-3 rounded-2xl text-xs font-bold bg-[#229ED9]/10 text-[#1B84B8] hover:bg-[#229ED9]/15 transition-colors flex items-center justify-center gap-1.5"
+        >
+          <span>Получить код в Telegram-боте</span>
+        </a>
+
+        <p class="mt-3 text-[11px] text-neutral-400 leading-relaxed text-center">
+          Имя и @username не сохраняются — код нужен только для обмена цифрами между устройствами.
+        </p>
+      </div>
+
+      <!-- Состояние: подключено -->
+      <div id="sync-connected-view" class="hidden">
+        <p class="text-xs text-neutral-500 leading-relaxed mb-3">
+          Устройство подключено к обезличенной синхронизации. Балансы сохраняются и обновляются автоматически.
+        </p>
+
+        <div class="rounded-2xl bg-neutral-100 px-3.5 py-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+              Твой код
+            </div>
+            <div id="sync-code-display" translate="no" class="notranslate mt-0.5 text-sm font-black tracking-wider text-[#141416] tabular-nums">
+              —
+            </div>
+          </div>
+          <button
+            id="copy-sync-code-btn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-white text-[11px] font-bold text-[#141416] border border-black/[0.06] hover:bg-neutral-50 transition-colors shrink-0"
+          >
+            Копировать
+          </button>
+        </div>
+
+        <div class="mt-3 flex items-center gap-2 text-xs font-semibold text-neutral-600">
+          <span id="sync-modal-dot" class="w-2 h-2 rounded-full bg-green-500 shrink-0"></span>
+          <span id="sync-modal-status">Синхронизировано</span>
+        </div>
+
+        <button
+          id="manual-sync-btn"
+          type="button"
+          class="mt-4 w-full py-3 rounded-2xl text-sm font-bold text-white transition-opacity hover:opacity-90"
+          style="background-color: #141416;"
+        >
+          Обновить сейчас
+        </button>
+
+        <a
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="js-bot-link mt-2.5 w-full py-2.5 px-3 rounded-2xl text-xs font-bold bg-[#229ED9]/10 text-[#1B84B8] hover:bg-[#229ED9]/15 transition-colors flex items-center justify-center gap-1.5"
+        >
+          <span>Открыть бот в Telegram</span>
+        </a>
+
+        <button
+          id="disconnect-sync-btn"
+          type="button"
+          class="mt-2.5 w-full py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-[#F04422] transition-colors"
+        >
+          Отключить на этом устройстве
         </button>
       </div>
     </div>
@@ -450,7 +634,7 @@
     </div>
   </div>
 
-  <!-- Всплывающее сообщение с поощрением -->
+  <!-- Всплывающее сообщение с поощрением / статусом -->
   <div id="toast-notice" class="toast-notice" role="status" aria-live="polite">
     <span class="toast-dot"></span>
     <span id="toast-text"></span>
@@ -465,6 +649,13 @@
     const CONFIG = {
       storageKey: 'support_assistant_v2',
       csvUrl: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSaZu6PQG3B1ODzX8t_0S2w9krwedp552SKcomJEJWEM6h8MzNUH_Q29ZIiEmO5JdcZLBdBFWXGLjNO/pub?gid=0&single=true&output=csv',
+
+      // URL веб-приложения Google Apps Script (заканчивается на /exec — тот же, что в Code.gs)
+      syncApiUrl: 'https://stay-tool.github.io/support-tracker',
+
+      // Ссылка на Telegram-бота (например, https://t.me/stay_support_bot)
+      botUrl: 'https://t.me/stay_support_tracker_bot',
+
       comebackTitle: 'LEE KNOW (Stray Kids) — KNOW',
       comebackDateLabel: '19 января 2027 в 08:00 МСК',
       shortDate: '19.01',
@@ -585,6 +776,7 @@
     const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
     const TZ_STORAGE_KEY = 'support_assistant_tz_v1';
     const MODE_STORAGE_KEY = 'support_assistant_mode_v1';
+    const SYNC_STORAGE_KEY = 'support_assistant_sync_v1';
 
     const FORECAST_MODE_TEXTS = {
       base: 'Учитывается только гарантированное количество валюты, которое можно собрать за оставшееся время при выполнении ежедневного плана.',
@@ -695,6 +887,17 @@
     let forecastMode = 'base';
     let toastTimer = null;
     let allTzItemsCache = null;
+
+    // Состояние облачной синхронизации
+    let syncState = { id: '', updatedAt: '', dirty: false };
+    let syncStatus = 'off'; // 'off' | 'syncing' | 'ok' | 'error'
+    let syncErrorText = '';
+    let syncPushTimer = null;
+    let isPulling = false;
+    let isPushing = false;
+    let pushQueued = false;
+    let localEditSeq = 0;
+    let lastPullMs = 0;
 
     // Кэш последних выведенных строк, чтобы не сбрасывать браузерный переводчик раз в минуту
     const lastRendered = {
@@ -1143,7 +1346,7 @@
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
         acceptNode(node) {
           const parent = node.parentElement;
-          if (!parent || skipTags.has(parent.tagName)) {
+          if (!parent || skipTags.has(parent.tagName) || parent.closest('.notranslate')) {
             return NodeFilter.FILTER_REJECT;
           }
           if (!node.nodeValue || !node.nodeValue.trim()) {
@@ -1163,9 +1366,9 @@
     }
 
     /**
-     * Показ всплывающего поощрения внизу экрана
+     * Показ всплывающих сообщений (поощрения и статусы синхронизации)
      */
-    function showEncouragementToast(isAllDone) {
+    function showToast(message, variant = 'default', durationMs = 2600) {
       const toast = document.getElementById('toast-notice');
       const textEl = document.getElementById('toast-text');
       if (!toast || !textEl) return;
@@ -1174,19 +1377,24 @@
         clearTimeout(toastTimer);
       }
 
-      if (isAllDone) {
-        textEl.textContent = typografText('Все приложения на сегодня закрыты! Ты супер!');
-        toast.classList.add('all-done');
-      } else {
-        const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
-        textEl.textContent = typografText(msg);
-        toast.classList.remove('all-done');
-      }
+      textEl.textContent = typografText(message);
+      toast.classList.remove('all-done', 'error-toast');
+      if (variant === 'all-done') toast.classList.add('all-done');
+      if (variant === 'error') toast.classList.add('error-toast');
 
       toast.classList.add('show');
       toastTimer = setTimeout(() => {
         toast.classList.remove('show');
-      }, isAllDone ? 3500 : 2500);
+      }, durationMs);
+    }
+
+    function showEncouragementToast(isAllDone) {
+      if (isAllDone) {
+        showToast('Все приложения на сегодня закрыты! Ты супер!', 'all-done', 3500);
+      } else {
+        const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+        showToast(msg, 'default', 2500);
+      }
     }
 
     /**
@@ -1246,8 +1454,18 @@
     }
 
     /**
-     * Загрузка и сохранение в localStorage
+     * Загрузка и сохранение балансов в localStorage
      */
+    function getMinimalBalances() {
+      return appsData
+        .filter(a => !a.noCollection)
+        .map(a => ({
+          id: a.id,
+          current: a.current,
+          ...(typeof a.secondary === 'number' ? { secondary: a.secondary } : {})
+        }));
+    }
+
     function loadData() {
       const defaults = JSON.parse(JSON.stringify(CONFIG.apps));
       try {
@@ -1275,15 +1493,564 @@
 
     function saveData() {
       try {
-        const minimal = appsData.map(a => ({
-          id: a.id,
-          current: a.current,
-          ...(typeof a.secondary === 'number' ? { secondary: a.secondary } : {})
-        }));
-        localStorage.setItem(CONFIG.storageKey, JSON.stringify(minimal));
+        localStorage.setItem(CONFIG.storageKey, JSON.stringify(getMinimalBalances()));
       } catch (e) {
         console.error('Ошибка сохранения в localStorage:', e);
       }
+    }
+
+    /**
+     * =========================================================================
+     * ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ И TELEGRAM-БОТ
+     * =========================================================================
+     */
+    function normalizeSyncId(val) {
+      return String(val || '').trim().toUpperCase().replace(/\s+/g, '');
+    }
+
+    function isSyncApiConfigured() {
+      const url = String(CONFIG.syncApiUrl || '').trim();
+      return url.startsWith('https://') && !url.includes('ВСТАВЬ_');
+    }
+
+    function getSafeBotUrl() {
+      const url = String(CONFIG.botUrl || '').trim();
+      return (url.startsWith('https://t.me/') && !url.includes('ВСТАВЬ_')) ? url : '';
+    }
+
+    function loadSyncState() {
+      try {
+        const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              id: normalizeSyncId(parsed.id || ''),
+              updatedAt: String(parsed.updatedAt || ''),
+              dirty: Boolean(parsed.dirty)
+            };
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка чтения состояния синхронизации:', e);
+      }
+      return { id: '', updatedAt: '', dirty: false };
+    }
+
+    function saveSyncState() {
+      try {
+        localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncState));
+      } catch (e) {
+        console.error('Ошибка сохранения состояния синхронизации:', e);
+      }
+    }
+
+    function extractSyncParamFromUrl() {
+      try {
+        const url = new URL(window.location.href);
+        const raw = url.searchParams.get('sync');
+        if (!raw) return '';
+        const normalized = normalizeSyncId(raw);
+        // Сразу убираем личный код из адресной строки
+        url.searchParams.delete('sync');
+        window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+        return /^[A-Z0-9-]{4,24}$/.test(normalized) ? normalized : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setupBotLinks() {
+      const safeUrl = getSafeBotUrl();
+      document.querySelectorAll('.js-bot-link').forEach(link => {
+        if (safeUrl) {
+          link.setAttribute('href', safeUrl);
+        } else {
+          link.setAttribute('href', '#');
+        }
+        link.addEventListener('click', (e) => {
+          if (!getSafeBotUrl()) {
+            e.preventDefault();
+            showToast('Укажи ссылку на бота в CONFIG.botUrl', 'error', 3200);
+          }
+        });
+      });
+    }
+
+    function formatSyncUpdatedLabel() {
+      if (!syncState.updatedAt) return '';
+      const ms = Date.parse(syncState.updatedAt);
+      if (Number.isNaN(ms)) return '';
+      return formatTimeInZone(ms, getActiveTimezone());
+    }
+
+    function updateSyncUI() {
+      const headerDot = document.getElementById('header-sync-dot');
+      const headerLabel = document.getElementById('header-sync-label');
+      const footerBtn = document.getElementById('footer-sync-btn');
+      const disconnectedView = document.getElementById('sync-disconnected-view');
+      const connectedView = document.getElementById('sync-connected-view');
+      const codeDisplay = document.getElementById('sync-code-display');
+      const modalDot = document.getElementById('sync-modal-dot');
+      const modalStatus = document.getElementById('sync-modal-status');
+      const resetWarn = document.getElementById('reset-sync-warning');
+
+      if (!headerDot || !headerLabel) return;
+
+      headerDot.classList.remove('sync-dot-pulse');
+      if (modalDot) modalDot.classList.remove('sync-dot-pulse');
+
+      const hasCode = Boolean(syncState.id);
+      if (hasCode) {
+        if (syncStatus === 'syncing') {
+          headerDot.style.backgroundColor = '#F59E0B';
+          headerDot.classList.add('sync-dot-pulse');
+          headerLabel.textContent = 'Обновл…';
+          if (modalDot) {
+            modalDot.style.backgroundColor = '#F59E0B';
+            modalDot.classList.add('sync-dot-pulse');
+          }
+          if (modalStatus) modalStatus.textContent = 'Синхронизация…';
+        } else if (syncStatus === 'error') {
+          headerDot.style.backgroundColor = '#F04422';
+          headerLabel.textContent = 'Ошибка';
+          if (modalDot) modalDot.style.backgroundColor = '#F04422';
+          if (modalStatus) modalStatus.textContent = syncErrorText || 'Ошибка синхронизации';
+        } else {
+          headerDot.style.backgroundColor = '#16A34A';
+          headerLabel.textContent = 'В сети';
+          if (modalDot) modalDot.style.backgroundColor = '#16A34A';
+          const timeStr = formatSyncUpdatedLabel();
+          if (modalStatus) {
+            modalStatus.textContent = timeStr
+              ? `Синхронизировано в ${timeStr}`
+              : 'Синхронизация активна';
+          }
+        }
+      } else {
+        if (syncStatus === 'syncing') {
+          headerDot.style.backgroundColor = '#F59E0B';
+          headerDot.classList.add('sync-dot-pulse');
+          headerLabel.textContent = 'Проверка';
+        } else if (syncStatus === 'error') {
+          headerDot.style.backgroundColor = '#F04422';
+          headerLabel.textContent = 'Ошибка';
+        } else {
+          headerDot.style.backgroundColor = '#A3A3A3';
+          headerLabel.textContent = 'Синхр.';
+        }
+      }
+
+      if (disconnectedView && connectedView) {
+        if (hasCode) {
+          disconnectedView.classList.add('hidden');
+          connectedView.classList.remove('hidden');
+          if (codeDisplay) codeDisplay.textContent = syncState.id;
+        } else {
+          disconnectedView.classList.remove('hidden');
+          connectedView.classList.add('hidden');
+        }
+      }
+
+      if (footerBtn) {
+        if (hasCode) {
+          footerBtn.innerHTML = `Синхронизация: <span translate="no" class="notranslate font-bold">${syncState.id}</span>`;
+        } else {
+          footerBtn.textContent = typografText('Прогресс сохраняется автоматически на твоём устройстве');
+        }
+      }
+
+      if (resetWarn) {
+        if (hasCode) {
+          resetWarn.classList.remove('hidden');
+        } else {
+          resetWarn.classList.add('hidden');
+        }
+      }
+    }
+
+    function applyCloudState(data) {
+      let changed = false;
+
+      if (Array.isArray(data.balances) && data.balances.length > 0) {
+        appsData.forEach(app => {
+          if (app.noCollection) return;
+          const found = data.balances.find(b => b.id === app.id);
+          if (!found) return;
+          if (typeof found.current === 'number' && Number.isFinite(found.current)) {
+            app.current = Math.max(0, Math.floor(found.current));
+            changed = true;
+          }
+          if (typeof app.secondary === 'number' && typeof found.secondary === 'number' && Number.isFinite(found.secondary)) {
+            app.secondary = Math.max(0, Math.floor(found.secondary));
+            changed = true;
+          }
+        });
+        if (changed) {
+          saveData();
+        }
+      }
+
+      const currentCycleKey = getCycleKey();
+      if (data.daily && data.daily.cycleKey === currentCycleKey && data.daily.done && typeof data.daily.done === 'object') {
+        dailyState = { cycleKey: currentCycleKey, done: Object.assign({}, data.daily.done) };
+        saveDailyState();
+        changed = true;
+      }
+
+      if (changed) {
+        appsData.forEach(app => {
+          const card = document.querySelector(`.wallet-card[data-id="${app.id}"]`);
+          if (card) {
+            updateDailyToggleUI(card, app);
+            card.querySelectorAll('.js-balance-input').forEach(inp => {
+              if (document.activeElement !== inp) {
+                const field = inp.dataset.field;
+                inp.value = formatNum(app[field]);
+              }
+            });
+          }
+          updateCardLive(app.id);
+        });
+      }
+    }
+
+    function markLocalDirtyAndSchedulePush() {
+      if (!syncState.id) return;
+      localEditSeq++;
+      syncState.dirty = true;
+      saveSyncState();
+      if (!isSyncApiConfigured()) return;
+
+      if (syncPushTimer) clearTimeout(syncPushTimer);
+      syncPushTimer = setTimeout(() => {
+        syncPushTimer = null;
+        pushToCloud({ silent: true });
+      }, 1500);
+    }
+
+    async function pushToCloud({ keepalive = false, silent = false } = {}) {
+      if (!syncState.id || !isSyncApiConfigured()) return false;
+      if (isPushing && !keepalive) {
+        pushQueued = true;
+        return false;
+      }
+
+      const seqAtStart = localEditSeq;
+      isPushing = true;
+      syncStatus = 'syncing';
+      syncErrorText = '';
+      updateSyncUI();
+
+      const payload = {
+        action: 'save',
+        sync: syncState.id,
+        balances: getMinimalBalances(),
+        daily: dailyState
+      };
+
+      try {
+        // Content-Type: text/plain предотвращает CORS preflight OPTIONS на стороне Google Apps Script
+        const resp = await fetch(CONFIG.syncApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          redirect: 'follow',
+          keepalive
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+
+        let data = null;
+        try {
+          data = await resp.json();
+        } catch (err) {
+          throw new Error('bad_response');
+        }
+
+        if (!data || !data.ok) {
+          if (data && data.error === 'not_found') {
+            syncState.id = '';
+            syncState.dirty = false;
+            syncState.updatedAt = '';
+            saveSyncState();
+            syncStatus = 'error';
+            syncErrorText = 'Код не найден или удалён в боте';
+            updateSyncUI();
+            if (!silent) showToast('Код синхронизации отключён или удалён в боте', 'error', 3400);
+            return false;
+          }
+          throw new Error((data && data.error) || 'save_failed');
+        }
+
+        syncState.updatedAt = data.updated_at || new Date().toISOString();
+        if (localEditSeq === seqAtStart) {
+          syncState.dirty = false;
+        }
+        saveSyncState();
+        syncStatus = 'ok';
+        syncErrorText = '';
+        updateSyncUI();
+        return true;
+      } catch (e) {
+        syncStatus = 'error';
+        syncErrorText = 'Нет связи — изменения сохранены локально';
+        updateSyncUI();
+        return false;
+      } finally {
+        isPushing = false;
+        if (pushQueued || (syncState.id && syncState.dirty && localEditSeq !== seqAtStart)) {
+          pushQueued = false;
+          if (syncState.id && syncState.dirty && !keepalive) {
+            pushToCloud({ silent: true });
+          }
+        }
+      }
+    }
+
+    async function pullFromCloud({ codeOverride = '', seedIfEmpty = false, showFeedback = false, isConnectFlow = false } = {}) {
+      const targetCode = normalizeSyncId(codeOverride || syncState.id);
+      if (!targetCode) return { ok: false, error: 'empty_code' };
+      if (!isSyncApiConfigured()) {
+        syncStatus = 'error';
+        syncErrorText = 'Не указан URL API в CONFIG.syncApiUrl';
+        updateSyncUI();
+        if (showFeedback) showToast('Укажи syncApiUrl в настройках кода', 'error', 3400);
+        return { ok: false, error: 'not_configured' };
+      }
+      if (isPulling && !isConnectFlow) {
+        return { ok: false, error: 'busy' };
+      }
+
+      isPulling = true;
+      syncStatus = 'syncing';
+      syncErrorText = '';
+      updateSyncUI();
+
+      try {
+        const sep = CONFIG.syncApiUrl.includes('?') ? '&' : '?';
+        const url = `${CONFIG.syncApiUrl}${sep}action=load&sync=${encodeURIComponent(targetCode)}&_t=${Date.now()}`;
+        const resp = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+
+        let data = null;
+        try {
+          data = await resp.json();
+        } catch (err) {
+          throw new Error('bad_response');
+        }
+
+        if (!data || !data.ok) {
+          if (data && data.error === 'not_found') {
+            if (!isConnectFlow && syncState.id === targetCode) {
+              syncState.id = '';
+              syncState.dirty = false;
+              syncState.updatedAt = '';
+              saveSyncState();
+            }
+            syncStatus = isConnectFlow ? (syncState.id ? 'ok' : 'off') : 'error';
+            syncErrorText = 'Код не найден или удалён в боте';
+            updateSyncUI();
+            if (showFeedback) showToast('Код не найден или удалён в боте', 'error', 3400);
+            return { ok: false, error: 'not_found' };
+          }
+          throw new Error((data && data.error) || 'load_failed');
+        }
+
+        const isNewCode = syncState.id !== targetCode;
+        syncState.id = targetCode;
+        syncState.updatedAt = data.updated_at || '';
+        syncState.dirty = false;
+        lastPullMs = Date.now();
+        saveSyncState();
+
+        const hasCloudBalances = Array.isArray(data.balances) && data.balances.length > 0;
+        if (hasCloudBalances) {
+          applyCloudState(data);
+          syncStatus = 'ok';
+          syncErrorText = '';
+          updateSyncUI();
+          if (showFeedback) {
+            showToast(isNewCode ? 'Синхронизация подключена — данные загружены!' : 'Данные обновлены');
+          }
+        } else if (seedIfEmpty) {
+          syncState.dirty = true;
+          saveSyncState();
+          const pushed = await pushToCloud({ silent: true });
+          if (showFeedback) {
+            showToast(pushed ? 'Синхронизация подключена!' : 'Код сохранён — отправим при связи');
+          }
+        } else {
+          syncStatus = 'ok';
+          syncErrorText = '';
+          updateSyncUI();
+          if (showFeedback) showToast('В облаке пока пусто — измени любой баланс');
+        }
+
+        return { ok: true, hasData: hasCloudBalances };
+      } catch (e) {
+        syncStatus = syncState.id ? 'error' : 'off';
+        syncErrorText = 'Не удалось связаться с облаком';
+        updateSyncUI();
+        if (showFeedback) showToast('Не удалось связаться с облаком', 'error', 3200);
+        return { ok: false, error: 'network' };
+      } finally {
+        isPulling = false;
+      }
+    }
+
+    function setupSyncModal() {
+      const modal = document.getElementById('sync-modal');
+      const openBtn = document.getElementById('open-sync-btn');
+      const footerBtn = document.getElementById('footer-sync-btn');
+      const closeBtn = document.getElementById('close-sync-btn');
+      const codeInput = document.getElementById('sync-code-input');
+      const errorEl = document.getElementById('sync-modal-error');
+      const connectBtn = document.getElementById('connect-sync-btn');
+      const copyBtn = document.getElementById('copy-sync-code-btn');
+      const manualBtn = document.getElementById('manual-sync-btn');
+      const disconnectBtn = document.getElementById('disconnect-sync-btn');
+
+      const showModalError = (msg) => {
+        if (!errorEl) return;
+        if (msg) {
+          errorEl.textContent = msg;
+          errorEl.classList.remove('hidden');
+        } else {
+          errorEl.textContent = '';
+          errorEl.classList.add('hidden');
+        }
+      };
+
+      const openModal = () => {
+        showModalError('');
+        if (!syncState.id && codeInput) codeInput.value = '';
+        updateSyncUI();
+        modal.classList.add('open');
+      };
+
+      const closeModal = () => modal.classList.remove('open');
+
+      openBtn.addEventListener('click', openModal);
+      footerBtn.addEventListener('click', openModal);
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      codeInput.addEventListener('input', (e) => {
+        showModalError('');
+        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+      });
+
+      codeInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          connectBtn.click();
+        }
+      });
+
+      connectBtn.addEventListener('click', async () => {
+        const code = normalizeSyncId(codeInput.value);
+        if (!/^[A-Z0-9-]{4,24}$/.test(code)) {
+          showModalError('Проверь формат кода — его можно скопировать в Telegram-боте.');
+          return;
+        }
+        if (!isSyncApiConfigured()) {
+          showModalError('В коде трекера ещё не указан CONFIG.syncApiUrl.');
+          return;
+        }
+
+        connectBtn.disabled = true;
+        connectBtn.textContent = 'Проверка…';
+        showModalError('');
+
+        const result = await pullFromCloud({
+          codeOverride: code,
+          seedIfEmpty: true,
+          showFeedback: false,
+          isConnectFlow: true
+        });
+
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Подключить';
+
+        if (result.ok) {
+          closeModal();
+          showToast(result.hasData ? 'Данные с других устройств загружены!' : 'Синхронизация подключена!');
+        } else if (result.error === 'not_found') {
+          showModalError('Код не найден. Проверь его в разделе «Мои устройства (ID)» в боте.');
+        } else {
+          showModalError('Не удалось подключиться. Попробуй ещё раз через минуту.');
+        }
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!syncState.id) return;
+        try {
+          await navigator.clipboard.writeText(syncState.id);
+          copyBtn.textContent = 'Скопировано';
+          setTimeout(() => { copyBtn.textContent = 'Копировать'; }, 1800);
+        } catch (e) {
+          const temp = document.createElement('textarea');
+          temp.value = syncState.id;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          try { document.execCommand('copy'); } catch (err) {}
+          document.body.removeChild(temp);
+          copyBtn.textContent = 'Скопировано';
+          setTimeout(() => { copyBtn.textContent = 'Копировать'; }, 1800);
+        }
+      });
+
+      manualBtn.addEventListener('click', async () => {
+        if (!syncState.id) return;
+        if (syncState.dirty) {
+          const pushed = await pushToCloud({ silent: false });
+          if (pushed) showToast('Изменения сохранены в облако');
+        } else {
+          await pullFromCloud({ seedIfEmpty: true, showFeedback: true });
+        }
+      });
+
+      disconnectBtn.addEventListener('click', () => {
+        if (syncPushTimer) {
+          clearTimeout(syncPushTimer);
+          syncPushTimer = null;
+        }
+        syncState = { id: '', updatedAt: '', dirty: false };
+        syncStatus = 'off';
+        syncErrorText = '';
+        saveSyncState();
+        updateSyncUI();
+        closeModal();
+        showToast('Синхронизация отключена (балансы остались на устройстве)');
+      });
+
+      // Подтягиваем свежие данные при возврате во вкладку
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if (!syncState.id || !isSyncApiConfigured()) return;
+        if (syncState.dirty) {
+          if (!isPushing) pushToCloud({ silent: true });
+          return;
+        }
+        if (Date.now() - lastPullMs > 10000) {
+          pullFromCloud({ seedIfEmpty: false, showFeedback: false });
+        }
+      });
+
+      // Пытаемся доотправить несохранённые правки при закрытии страницы
+      window.addEventListener('pagehide', () => {
+        if (syncState.id && syncState.dirty && isSyncApiConfigured()) {
+          if (syncPushTimer) {
+            clearTimeout(syncPushTimer);
+            syncPushTimer = null;
+          }
+          pushToCloud({ keepalive: true, silent: true });
+        }
+      });
     }
 
     /**
@@ -1661,6 +2428,7 @@
             const nextState = !dailyState.done[app.id];
             dailyState.done[app.id] = nextState;
             saveDailyState();
+            markLocalDirtyAndSchedulePush();
             updateDailyToggleUI(card, app);
 
             if (nextState) {
@@ -1762,6 +2530,7 @@
 
           app[field] = parseNum(e.target.value);
           saveData();
+          markLocalDirtyAndSchedulePush();
           updateCardLive(id);
         });
 
@@ -1857,6 +2626,10 @@
           const card = document.querySelector(`.wallet-card[data-id="${app.id}"]`);
           if (card) updateDailyToggleUI(card, app);
         });
+      }
+
+      if (forceTzRefresh) {
+        updateSyncUI();
       }
 
       appsData.forEach(app => updateCardLive(app.id));
@@ -1995,7 +2768,10 @@
       const cancelBtn = document.getElementById('cancel-reset-btn');
       const confirmBtn = document.getElementById('confirm-reset-btn');
 
-      openBtn.addEventListener('click', () => modal.classList.add('open'));
+      openBtn.addEventListener('click', () => {
+        updateSyncUI();
+        modal.classList.add('open');
+      });
       cancelBtn.addEventListener('click', () => modal.classList.remove('open'));
       modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.classList.remove('open');
@@ -2004,6 +2780,7 @@
       confirmBtn.addEventListener('click', () => {
         appsData = JSON.parse(JSON.stringify(CONFIG.apps));
         saveData();
+        markLocalDirtyAndSchedulePush();
         buildCardsDOM();
         updateHeaderTimer(true);
         applyTypografToDOM();
@@ -2019,6 +2796,7 @@
         if (e.key === 'Escape') {
           document.getElementById('reset-modal').classList.remove('open');
           document.getElementById('tz-modal').classList.remove('open');
+          document.getElementById('sync-modal').classList.remove('open');
         }
       });
     }
@@ -2185,15 +2963,37 @@
       forecastMode = loadForecastMode();
       appsData = loadData();
       dailyState = loadDailyState();
+      syncState = loadSyncState();
+
       buildCardsDOM();
       setupForecastModeTabs();
       updateForecastModeUI(true);
       updateHeaderTimer(true);
       setupResetModal();
       setupTimezoneModal();
+      setupSyncModal();
+      setupBotLinks();
       setupEscapeHandler();
+      updateSyncUI();
       applyTypografToDOM();
       syncFromGoogleSheet();
+
+      // Подхватываем код ?sync=... из ссылки Telegram-бота или обновляем сохранённую связку
+      const urlSyncCode = extractSyncParamFromUrl();
+      if (urlSyncCode) {
+        pullFromCloud({
+          codeOverride: urlSyncCode,
+          seedIfEmpty: true,
+          showFeedback: true,
+          isConnectFlow: true
+        });
+      } else if (syncState.id) {
+        if (syncState.dirty) {
+          pushToCloud({ silent: true });
+        } else {
+          pullFromCloud({ seedIfEmpty: false, showFeedback: false });
+        }
+      }
 
       setInterval(() => updateHeaderTimer(false), 60000);
     });
