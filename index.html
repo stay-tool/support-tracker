@@ -55,6 +55,30 @@
       flex-direction: column;
     }
 
+    /* Обёртка карточки + пассивной нижней плашки «Все аккаунты» */
+    .card-slot {
+      position: relative;
+      transition:
+        margin-top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: margin;
+    }
+
+    /* Нахлёст карточек в свёрнутом состоянии */
+    .card-slot + .card-slot {
+      margin-top: -18px;
+    }
+
+    /* Раскрытый слот */
+    .card-slot.expanded {
+      z-index: 10;
+    }
+
+    /* Плавно отодвигаем следующую карточку при раскрытии текущей */
+    .card-slot.expanded + .card-slot {
+      margin-top: 12px;
+    }
+
     /* Карточка в стиле Apple Wallet */
     .wallet-card {
       border-radius: 24px;
@@ -63,11 +87,12 @@
       cursor: pointer;
       user-select: none;
       transition:
-        margin-top 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        margin-bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: margin, transform;
+    }
+
+    .card-slot.expanded .wallet-card {
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
     }
 
     /* Внутренние отступы карточки с компенсацией нахлёста -18px */
@@ -76,25 +101,9 @@
       transition: padding-bottom 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .wallet-card.expanded .card-inner-pad,
-    .wallet-card:last-child .card-inner-pad {
+    .card-slot.expanded .card-inner-pad,
+    .card-slot:last-child .card-inner-pad {
       padding-bottom: 20px;
-    }
-
-    /* Нахлёст карточек в свёрнутом состоянии */
-    .wallet-card + .wallet-card {
-      margin-top: -18px;
-    }
-
-    /* Раскрытая карточка */
-    .wallet-card.expanded {
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.14);
-      z-index: 10;
-    }
-
-    /* Плавно отодвигаем следующую карточку при раскрытии текущей */
-    .wallet-card.expanded + .wallet-card {
-      margin-top: 12px;
     }
 
     /* Плавное раскрытие тела карточки через CSS Grid */
@@ -107,12 +116,70 @@
         opacity 0.25s ease;
     }
 
-    .wallet-card.expanded .card-body-wrap {
+    .card-slot.expanded .card-body-wrap {
       grid-template-rows: 1fr;
       opacity: 1;
     }
 
     .card-body-inner {
+      overflow: hidden;
+    }
+
+    /* Раскрывающийся список аккаунтов (in-flow dropdown без обрезания) */
+    .acc-dropdown-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease,
+        margin-top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .js-account-dropdown.open .acc-dropdown-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 6px;
+    }
+
+    .acc-dropdown-panel-inner {
+      overflow: hidden;
+    }
+
+    .acc-dropdown-scroll {
+      max-height: 210px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .js-account-dropdown.open .js-acc-chevron {
+      transform: rotate(180deg);
+    }
+
+    .js-acc-chevron {
+      transition: transform 0.2s ease;
+    }
+
+    /* Пассивная плашка «Все аккаунты сегодня» под открытой карточкой */
+    .all-accounts-bar-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      margin-top: 0;
+      pointer-events: none;
+      transition:
+        grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease,
+        margin-top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card-slot.expanded.has-multi-accounts .all-accounts-bar-wrap {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 8px;
+    }
+
+    .all-accounts-bar-inner {
       overflow: hidden;
     }
 
@@ -431,7 +498,7 @@
         Сбросить данные?
       </h2>
       <p class="text-sm text-neutral-600 mb-3 leading-relaxed">
-        Все введённые балансы сбросятся до 0. Это действие нельзя отменить.
+        Все введённые балансы по всем аккаунтам сбросятся до 0. Созданные аккаунты сохранятся. Это действие нельзя отменить.
       </p>
       <p id="reset-sync-warning" class="hidden text-xs font-semibold text-[#F04422] mb-4 leading-relaxed">
         Синхронизация включена: сброс обновит данные и на других подключённых устройствах.
@@ -452,6 +519,106 @@
         >
           Сбросить
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно добавления / настройки аккаунта -->
+  <div id="account-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-box">
+      <div class="flex items-start justify-between gap-2 mb-1.5">
+        <h2 id="account-modal-title" class="text-lg font-extrabold text-[#141416]">
+          Новый аккаунт
+        </h2>
+        <button
+          id="close-account-btn"
+          type="button"
+          class="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p id="account-goal-note" class="text-xs text-neutral-500 leading-relaxed mb-3.5">
+        Для каждого аккаунта действует отдельная полная цель камбэка — она дублируется, а не делится между аккаунтами.
+      </p>
+
+      <label for="account-name-input" class="block text-[11px] font-bold text-neutral-600 mb-1.5">
+        Название / пометка аккаунта
+      </label>
+      <input
+        id="account-name-input"
+        type="text"
+        translate="no"
+        maxlength="24"
+        placeholder="Например: Основа, Твинк 2, Почта G"
+        autocomplete="off"
+        class="notranslate w-full rounded-2xl bg-neutral-100 focus:bg-neutral-200/70 px-3.5 py-2.5 text-sm font-bold text-[#141416] placeholder:text-neutral-400 placeholder:font-medium outline-none transition-colors"
+      />
+      <p class="mt-1.5 text-[11px] text-neutral-400 leading-relaxed">
+        Не указывай полную почту или пароли — достаточно короткой пометки для себя.
+      </p>
+
+      <!-- Подсказки из других приложений (гибридный режим) -->
+      <div id="account-suggestions-wrap" class="hidden mt-3">
+        <div class="text-[11px] font-semibold text-neutral-400 mb-1.5">
+          Из других приложений:
+        </div>
+        <div id="account-suggestions-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div id="account-modal-error" class="hidden mt-2.5 text-xs font-semibold text-[#F04422] leading-snug"></div>
+
+      <div class="flex gap-2.5 mt-4">
+        <button
+          id="cancel-account-btn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl text-sm font-bold bg-neutral-100 text-neutral-800 hover:bg-neutral-200 transition-colors"
+        >
+          Отмена
+        </button>
+        <button
+          id="save-account-btn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl text-sm font-bold text-white transition-opacity hover:opacity-90"
+          style="background-color: #141416;"
+        >
+          Добавить
+        </button>
+      </div>
+
+      <!-- Удаление аккаунта (доступно в режиме редактирования, если аккаунтов > 1) -->
+      <div id="account-delete-wrap" class="hidden mt-3 pt-3 border-t border-black/[0.06]">
+        <button
+          id="ask-delete-account-btn"
+          type="button"
+          class="w-full py-1.5 rounded-xl text-xs font-semibold text-neutral-400 hover:text-[#F04422] transition-colors"
+        >
+          Удалить этот аккаунт
+        </button>
+        <div id="account-delete-confirm" class="hidden">
+          <p class="text-xs font-semibold text-neutral-600 mb-2.5 leading-snug text-center">
+            Удалить «<span id="account-delete-name" translate="no" class="notranslate"></span>» и его баланс?
+          </p>
+          <div class="flex gap-2">
+            <button
+              id="cancel-delete-account-btn"
+              type="button"
+              class="flex-1 py-2 rounded-xl text-xs font-bold bg-neutral-100 text-neutral-700 hover:bg-neutral-200 transition-colors"
+            >
+              Отмена
+            </button>
+            <button
+              id="confirm-delete-account-btn"
+              type="button"
+              class="flex-1 py-2 rounded-xl text-xs font-bold text-white hover:opacity-90 transition-opacity"
+              style="background-color: #F04422;"
+            >
+              Удалить
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -653,7 +820,7 @@
       // URL веб-приложения Google Apps Script (заканчивается на /exec — тот же, что в Code.gs)
       syncApiUrl: 'https://script.google.com/macros/s/AKfycbxmQ23F2og42Pc_XwIh-yqFZWsTy64nJe0YlctZZ3JBKqj_r4fQQepECgVm4rcCUOZK/exec',
 
-      // Ссылка на Telegram-бота (например, https://t.me/stay_support_bot)
+      // Ссылка на Telegram-бота
       botUrl: 'https://t.me/stay_support_tracker_bot',
 
       comebackTitle: 'LEE KNOW (Stray Kids) — KNOW',
@@ -665,13 +832,23 @@
         {
           id: 'idolchamp',
           name: 'Idol Champ',
+          subtitleHtml: '<span translate="no" class="notranslate">Ruby Chamsim + Time Chamsim</span> (5:1)',
+          primaryLabelHtml: '<span translate="no" class="notranslate">Ruby Chamsim</span> (розовые)',
+          secondaryLabelHtml: '<span translate="no" class="notranslate">Time Chamsim</span> (синие)',
           current: 0,
           secondary: 0,
           conversion_rate: 5,
           target: 10000,
-          daily_min: 0,
-          daily_avg: 0,
+          // 10 (мин. по 1 за 10 рулеток) + 6 (30 Time Chamsim за вход ÷ 5)
+          daily_min: 16,
+          daily_avg: 16,
           hasRoulette: true,
+          activities: [
+            { id: 'checkin', label: 'Ежедневная отметка (Time Chamsim: 30+)' },
+            { id: 'roulette', label: 'Рулетка с рекламой (10 круток, от 1)' },
+            { id: 'minigames', label: 'Мини-игры (до 10 реклам)' }
+          ],
+          noteText: 'Хранение: Ruby Chamsim — 90 дней, Time Chamsim — до конца календарного месяца. Базовый минимум в день: 16 (10 с рулетки + 6 со входа в пересчёте 5:1).',
           vpn: false,
           bg: '#EC3B8B',
           textColor: '#FFFFFF',
@@ -682,11 +859,18 @@
         {
           id: 'muniverse',
           name: 'Muniverse',
+          subtitleHtml: '<span translate="no" class="notranslate">Ad Lumy</span> (голубые звёзды)',
+          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Ad Lumy</span>',
           current: 0,
           target: 6000,
           daily_min: 125,
           daily_avg: 125,
           hasRoulette: false,
+          activities: [
+            { id: 'ads_main', label: 'Реклама — Store (20 × 5)' },
+            { id: 'ads_home', label: 'Реклама — Home (5 × 5)' }
+          ],
+          noteText: 'Хранение: 60 дней. Дополнительно доступны 3 типа миссий (не входят в минимум). Рулетка за золотые звёзды и отметка за серебряные не учитываются.',
           vpn: true,
           bg: '#27E693',
           textColor: '#111214',
@@ -697,11 +881,17 @@
         {
           id: 'mubeat',
           name: 'Mubeat',
+          subtitleHtml: '<span translate="no" class="notranslate">Heart Beats</span> (сердца)',
+          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Heart Beats</span>',
           current: 0,
           target: 2500,
           daily_min: 45,
           daily_avg: 45,
           hasRoulette: false,
+          activities: [
+            { id: 'ads', label: 'Просмотр рекламы (15 × 3)' }
+          ],
+          noteText: 'Хранение: 90 дней (обменянные лайв-билеты — 7 дней). Дополнительно доступны миссии и викторины.',
           vpn: true,
           bg: 'linear-gradient(135deg, #6E82F5 0%, #984DF2 100%)',
           textColor: '#FFFFFF',
@@ -712,11 +902,19 @@
         {
           id: 'higher',
           name: 'Higher',
+          subtitleHtml: '<span translate="no" class="notranslate">Ruby</span> (рубины)',
+          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Ruby</span>',
           current: 0,
           target: 2000,
           daily_min: 71,
           daily_avg: 71,
           hasRoulette: true,
+          activities: [
+            { id: 'checkin', label: 'Ежедневная отметка (1)' },
+            { id: 'ads', label: 'Обычная реклама (50 × 1)' },
+            { id: 'cards', label: 'Карточки / рулетка (20 × 1+)' }
+          ],
+          noteText: 'Хранение: ежедневные — 15 дней, рекламные — 30 дней. На практике в карточках обычно выпадает по 1 Ruby.',
           vpn: true,
           bg: '#1C1C21',
           textColor: '#FFFFFF',
@@ -727,11 +925,19 @@
         {
           id: 'linc',
           name: 'LiNC + tin',
+          subtitleHtml: '<span translate="no" class="notranslate">Fan Points</span> (фан-поинты)',
+          primaryLabelHtml: 'Общий баланс <span translate="no" class="notranslate">Fan Points</span>',
           current: 0,
           target: 1500,
           daily_min: 144,
           daily_avg: 144,
           hasRoulette: true,
+          activities: [
+            { id: 'linc_1', labelKey: 'linc_slot_1', label: 'LiNC: 12 реклам (01:00–13:00 МСК)' },
+            { id: 'linc_2', labelKey: 'linc_slot_2', label: 'LiNC: 12 реклам (13:00–01:00 МСК)' },
+            { id: 'tin_ads', label: 'tin: 20 реклам (× 6)' }
+          ],
+          noteText: 'Хранение: 180 дней. Дополнительно есть миссии (не входят в минимум). Обе отметки LiNC сбрасываются вместе с трекером.',
           vpn: true,
           bg: 'linear-gradient(135deg, #FF1F87 0%, #A932E0 100%)',
           textColor: '#FFFFFF',
@@ -742,11 +948,19 @@
         {
           id: 'fancast',
           name: 'Coogoong',
+          subtitleHtml: '<span translate="no" class="notranslate">Blue Hearts</span> (голубые сердца)',
+          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Blue Hearts</span>',
           current: 0,
           target: 20000,
           daily_min: 620,
           daily_avg: 620,
           hasRoulette: true,
+          activities: [
+            { id: 'checkin', label: 'Ежедневная отметка (10+ и серии)' },
+            { id: 'roulette', label: 'Ежедневная рулетка (1 крутка)' },
+            { id: 'ads', label: 'Просмотр рекламы (30 × 20)' }
+          ],
+          noteText: 'Хранение: рекламные — 30 дней (с миссий — обычно 60 дней). Дополнительно есть миссии; комьюнити-миссии дают серебряные звёзды (для опыта) и не учитываются.',
           vpn: false,
           bg: 'linear-gradient(135deg, #0088FF 0%, #00C2FF 100%)',
           textColor: '#FFFFFF',
@@ -757,12 +971,19 @@
         {
           id: 'mnet',
           name: 'Mnet+',
+          subtitleHtml: '<span translate="no" class="notranslate">Mple Points</span> (для премий)',
+          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Mple Points</span>',
           current: 0,
           target: 0,
-          daily_min: 0,
-          daily_avg: 0,
+          noTarget: true,
+          daily_min: 50,
+          daily_avg: 50,
           hasRoulette: false,
-          noCollection: true,
+          activities: [
+            { id: 'checkin', label: 'Ежедневная отметка (пн: 3, вт: 4, …)' },
+            { id: 'ads', label: 'Просмотр рекламы (25 × 2)' }
+          ],
+          noteText: 'Хранение: 30 дней. Цель камбэка не задана — поинты копятся для премий. Дополнительно есть миссии и квизы (напр., 15 × 2 — проверяется, ежедневны ли они).',
           vpn: true,
           bg: '#141416',
           textColor: '#FFFFFF',
@@ -882,11 +1103,17 @@
      */
     let appsData = [];
     let expandedId = null;
-    let dailyState = { cycleKey: '', done: {} };
+    // done[appId] = true, только если ВСЕ активности на ВСЕХ аккаунтах выполнены (совместимость с Code.gs)
+    // byAccount[appId][accId] = true, если ВСЕ активности этого аккаунта выполнены
+    // activities[appId][accId][actId] = true/false по каждому действию отдельно
+    let dailyState = { cycleKey: '', done: {}, byAccount: {}, activities: {} };
     let selectedTimezone = 'auto';
     let forecastMode = 'base';
     let toastTimer = null;
     let allTzItemsCache = null;
+
+    // Состояние модалки аккаунтов
+    let accountModalState = { mode: 'add', appId: '', accountId: '' };
 
     // Состояние облачной синхронизации
     let syncState = { id: '', updatedAt: '', dirty: false };
@@ -911,27 +1138,116 @@
     };
 
     /**
-     * Подписи валют (только текст, без эмодзи и иконок)
+     * Утилиты для работы с независимыми аккаунтами
      */
-    function getSubtitleHtml(appId) {
-      switch (appId) {
-        case 'idolchamp':
-          return 'Розовые + Синие сердца (5:1)';
-        case 'muniverse':
-          return 'Синие звёзды';
-        case 'mubeat':
-          return 'Сердца';
-        case 'higher':
-          return 'Рубины';
-        case 'linc':
-          return 'Пойнты';
-        case 'fancast':
-          return 'Голубые сердца';
-        case 'mnet':
-          return 'Без накопления';
-        default:
-          return '';
+    function createAccountId() {
+      return 'acc_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function sanitizeAccountName(name, fallback = 'Аккаунт') {
+      const cleaned = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+      return cleaned || fallback;
+    }
+
+    function createDefaultAccount(defApp, currentVal = 0, secondaryVal = 0, name = 'Основа', id = 'default') {
+      const acc = {
+        id,
+        name: sanitizeAccountName(name, 'Основа'),
+        current: Number.isFinite(currentVal) ? Math.max(0, Math.floor(currentVal)) : 0,
+        target: defApp.noTarget ? 0 : defApp.target
+      };
+      if (typeof defApp.secondary === 'number') {
+        acc.secondary = Number.isFinite(secondaryVal) ? Math.max(0, Math.floor(secondaryVal)) : 0;
       }
+      return acc;
+    }
+
+    function sanitizeAccounts(rawAccounts, defApp) {
+      const isDual = typeof defApp.secondary === 'number';
+      const list = [];
+      const usedIds = new Set();
+
+      if (Array.isArray(rawAccounts)) {
+        rawAccounts.forEach((raw, idx) => {
+          if (!raw || typeof raw !== 'object') return;
+          let id = String(raw.id || '').trim();
+          if (!id || usedIds.has(id)) {
+            id = createAccountId();
+          }
+          usedIds.add(id);
+
+          const fallbackName = idx === 0 ? 'Основа' : `Аккаунт ${idx + 1}`;
+          const acc = {
+            id,
+            name: sanitizeAccountName(raw.name, fallbackName),
+            current: (typeof raw.current === 'number' && Number.isFinite(raw.current))
+              ? Math.max(0, Math.floor(raw.current))
+              : 0,
+            target: defApp.noTarget ? 0 : defApp.target
+          };
+          if (isDual) {
+            acc.secondary = (typeof raw.secondary === 'number' && Number.isFinite(raw.secondary))
+              ? Math.max(0, Math.floor(raw.secondary))
+              : 0;
+          }
+          list.push(acc);
+        });
+      }
+
+      if (list.length === 0) {
+        list.push(createDefaultAccount(defApp, 0, 0, 'Основа', 'default'));
+      }
+
+      return list;
+    }
+
+    function ensureAppAccounts(app) {
+      if (!Array.isArray(app.accounts) || app.accounts.length === 0) {
+        app.accounts = [createDefaultAccount(app, app.current || 0, app.secondary || 0, 'Основа', 'default')];
+      }
+      if (!app.activeAccountId || !app.accounts.some(acc => acc.id === app.activeAccountId)) {
+        app.activeAccountId = app.accounts[0].id;
+      }
+      syncAppTopLevelFromActive(app);
+    }
+
+    function getActiveAccount(app) {
+      ensureAppAccounts(app);
+      return app.accounts.find(acc => acc.id === app.activeAccountId) || app.accounts[0];
+    }
+
+    function syncAppTopLevelFromActive(app) {
+      if (!Array.isArray(app.accounts) || app.accounts.length === 0) return;
+      const active = app.accounts.find(acc => acc.id === app.activeAccountId) || app.accounts[0];
+      app.current = active.current;
+      if (typeof app.secondary === 'number') {
+        app.secondary = typeof active.secondary === 'number' ? active.secondary : 0;
+      }
+    }
+
+    function getSuggestedAccountNames(targetAppId) {
+      const targetApp = appsData.find(a => a.id === targetAppId);
+      const existingLower = new Set(
+        (targetApp && Array.isArray(targetApp.accounts) ? targetApp.accounts : [])
+          .map(acc => acc.name.toLowerCase())
+      );
+
+      const suggestions = [];
+      const seenLower = new Set();
+
+      appsData.forEach(app => {
+        if (!Array.isArray(app.accounts)) return;
+        app.accounts.forEach(acc => {
+          const clean = sanitizeAccountName(acc.name, '');
+          if (!clean) return;
+          const lower = clean.toLowerCase();
+          if (existingLower.has(lower) || seenLower.has(lower)) return;
+          seenLower.add(lower);
+          suggestions.push(clean);
+        });
+      });
+
+      return suggestions.slice(0, 12);
     }
 
     /**
@@ -1177,6 +1493,27 @@
       }
     }
 
+    function formatUtcClockTime(utcHour, utcMin, tz) {
+      const ref = new Date();
+      ref.setUTCHours(utcHour, utcMin, 0, 0);
+      return formatTimeInZone(ref.getTime(), tz);
+    }
+
+    function getActivityDisplayLabel(act, tz) {
+      if (!act.labelKey) return act.label || '';
+      const tzLabel = getTimezoneShortLabel(tz);
+      // В UTC сбросы LiNC идут в 22:00 и 10:00 (01:00 и 13:00 МСК)
+      const t1 = formatUtcClockTime(22, 0, tz);
+      const t2 = formatUtcClockTime(10, 0, tz);
+      if (act.labelKey === 'linc_slot_1') {
+        return `LiNC: 12 реклам (${t1}–${t2} ${tzLabel})`;
+      }
+      if (act.labelKey === 'linc_slot_2') {
+        return `LiNC: 12 реклам (${t2}–${t1} ${tzLabel})`;
+      }
+      return act.label || '';
+    }
+
     function formatComebackInZone(isoStr, tz) {
       const date = new Date(isoStr);
       if (Number.isNaN(date.getTime())) {
@@ -1256,7 +1593,7 @@
       const tzHtml = formatTzLabelHtml(tzLabel);
 
       if (!preStart || !preEnd || !liveStart || !liveEnd) {
-        return `<span translate="no" class="notranslate">M Countdown</span>: пре-голосование (пт 08:00 – пн 03:00 МСК) и лайв-голосование (чт 12:00 – ~13:00 МСК). Лимит: до 5 голосов в день с одного устройства.`;
+        return `<span translate="no" class="notranslate">M Countdown</span>: голосование бесплатное с просмотром рекламы — пре (пт 08:00 – пн 03:00 МСК) и лайв (чт 12:00 – ~13:00 МСК). Лимит: до 5 голосов в день с устройства.`;
       }
 
       const liveStartParts = liveStart.split(' ');
@@ -1265,7 +1602,7 @@
         ? `~${liveEndParts[1]}`
         : `${liveEndParts[0]} ~${liveEndParts[1]}`;
 
-      return `<span translate="no" class="notranslate">M Countdown</span>: пре-голосование (${typografText(`${preStart} – ${preEnd}`)}\u00A0${tzHtml}) и лайв-голосование (${typografText(`${liveStart} – ${liveEndStr}`)}\u00A0${tzHtml}). Лимит: до 5\u00A0голосов в\u00A0день с\u00A0одного устройства.`;
+      return `<span translate="no" class="notranslate">M Countdown</span>: голосование бесплатное с\u00A0рекламой — пре (${typografText(`${preStart} – ${preEnd}`)}\u00A0${tzHtml}) и\u00A0лайв (${typografText(`${liveStart} – ${liveEndStr}`)}\u00A0${tzHtml}). Лимит: до 5\u00A0голосов в\u00A0день с\u00A0устройства.`;
     }
 
     function getTimezoneItems() {
@@ -1325,7 +1662,7 @@
      */
     const TYPOGRAF_SHORT_WORDS_RE = /(^|[\s\u00A0(«„])(в|к|с|у|о|и|а|на|по|до|за|из|от|об|во|ко|со|не|ни|но|да|же|бы|ли|то|для|при|без|под|над|про|или|как|так|что|чем|где|вот|ещё|уже|через)[ ]+/gi;
     const TYPOGRAF_DASH_RE = /[ ]+([—–])/g;
-    const TYPOGRAF_NUM_UNITS_RE = /(\d)[ ]+(ч|м|МСК|день|дня|дней|голос(?:а|ов)?|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?=$|[\s\u00A0.,!?:;)])/gi;
+    const TYPOGRAF_NUM_UNITS_RE = /(\d)[ ]+(ч|м|МСК|день|дня|дней|голос(?:а|ов)?|реклам[аы]?|крут(?:ка|ки|ок)|из|января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?=$|[\s\u00A0.,!?:;)])/gi;
 
     function typografText(text) {
       if (typeof text !== 'string' || !text) return text;
@@ -1366,7 +1703,7 @@
     }
 
     /**
-     * Показ всплывающих сообщений (поощрения и статусы синхронизации)
+     * Показ всплывающих сообщений (поощрения и статусы)
      */
     function showToast(message, variant = 'default', durationMs = 2600) {
       const toast = document.getElementById('toast-notice');
@@ -1390,7 +1727,7 @@
 
     function showEncouragementToast(isAllDone) {
       if (isAllDone) {
-        showToast('Все приложения на сегодня закрыты! Ты супер!', 'all-done', 3500);
+        showToast('Все приложения и аккаунты на сегодня закрыты! Ты супер!', 'all-done', 3500);
       } else {
         const msg = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
         showToast(msg, 'default', 2500);
@@ -1409,22 +1746,166 @@
     }
 
     /**
-     * Загрузка и сохранение дневных галочек
+     * Дневные отметки по каждой активности внутри каждого аккаунта
      */
+    function ensureActivityBucket(appId, accountId) {
+      if (!dailyState.activities || typeof dailyState.activities !== 'object') {
+        dailyState.activities = {};
+      }
+      if (!dailyState.activities[appId] || typeof dailyState.activities[appId] !== 'object') {
+        dailyState.activities[appId] = {};
+      }
+      if (!dailyState.activities[appId][accountId] || typeof dailyState.activities[appId][accountId] !== 'object') {
+        dailyState.activities[appId][accountId] = {};
+      }
+      return dailyState.activities[appId][accountId];
+    }
+
+    function isActivityDone(appId, accountId, actId) {
+      const bucket = dailyState.activities?.[appId]?.[accountId];
+      return Boolean(bucket && bucket[actId]);
+    }
+
+    function setActivityDone(appId, accountId, actId, value) {
+      const bucket = ensureActivityBucket(appId, accountId);
+      bucket[actId] = Boolean(value);
+    }
+
+    function setAllActivitiesForAccount(app, accountId, value) {
+      const bucket = ensureActivityBucket(app.id, accountId);
+      (app.activities || []).forEach(act => {
+        bucket[act.id] = Boolean(value);
+      });
+    }
+
+    function getAccountDailyState(app, accountId) {
+      const acts = app.activities || [];
+      if (acts.length === 0) {
+        return dailyState.byAccount?.[app.id]?.[accountId] ? 'checked' : 'unchecked';
+      }
+      const doneCount = acts.filter(act => isActivityDone(app.id, accountId, act.id)).length;
+      if (doneCount === 0) return 'unchecked';
+      if (doneCount === acts.length) return 'checked';
+      return 'partial';
+    }
+
+    function getAppAllAccountsProgress(app) {
+      ensureAppAccounts(app);
+      const total = app.accounts.length;
+      let checked = 0;
+      let partial = 0;
+      app.accounts.forEach(acc => {
+        const st = getAccountDailyState(app, acc.id);
+        if (st === 'checked') checked++;
+        else if (st === 'partial') partial++;
+      });
+      let status = 'unchecked';
+      if (total > 0 && checked === total) status = 'checked';
+      else if (checked > 0 || partial > 0) status = 'partial';
+      return { total, checked, partial, status };
+    }
+
+    function recomputeAppDoneFlags(app) {
+      ensureAppAccounts(app);
+      if (!dailyState.byAccount || typeof dailyState.byAccount !== 'object') {
+        dailyState.byAccount = {};
+      }
+      if (!dailyState.byAccount[app.id] || typeof dailyState.byAccount[app.id] !== 'object') {
+        dailyState.byAccount[app.id] = {};
+      }
+      if (!dailyState.done || typeof dailyState.done !== 'object') {
+        dailyState.done = {};
+      }
+
+      app.accounts.forEach(acc => {
+        dailyState.byAccount[app.id][acc.id] = getAccountDailyState(app, acc.id) === 'checked';
+      });
+
+      const agg = getAppAllAccountsProgress(app);
+      dailyState.done[app.id] = agg.status === 'checked';
+    }
+
+    function isEverythingDoneToday() {
+      return appsData.length > 0 && appsData.every(a => getAppAllAccountsProgress(a).status === 'checked');
+    }
+
+    function createEmptyDailyState(appsList) {
+      const fresh = { cycleKey: getCycleKey(), done: {}, byAccount: {}, activities: {} };
+      appsList.forEach(app => {
+        ensureAppAccounts(app);
+        fresh.done[app.id] = false;
+        fresh.byAccount[app.id] = {};
+        fresh.activities[app.id] = {};
+        app.accounts.forEach(acc => {
+          fresh.byAccount[app.id][acc.id] = false;
+          fresh.activities[app.id][acc.id] = {};
+          (app.activities || []).forEach(act => {
+            fresh.activities[app.id][acc.id][act.id] = false;
+          });
+        });
+      });
+      return fresh;
+    }
+
+    function normalizeDailyStateForApps(rawDaily, appsList) {
+      const currentCycleKey = getCycleKey();
+      const next = createEmptyDailyState(appsList);
+      if (!rawDaily || rawDaily.cycleKey !== currentCycleKey) {
+        return next;
+      }
+
+      const rawDone = (rawDaily.done && typeof rawDaily.done === 'object') ? rawDaily.done : {};
+      const rawByAcc = (rawDaily.byAccount && typeof rawDaily.byAccount === 'object') ? rawDaily.byAccount : {};
+      const rawActs = (rawDaily.activities && typeof rawDaily.activities === 'object') ? rawDaily.activities : {};
+
+      appsList.forEach(app => {
+        ensureAppAccounts(app);
+        const appRawAcc = (rawByAcc[app.id] && typeof rawByAcc[app.id] === 'object') ? rawByAcc[app.id] : null;
+        const appRawActs = (rawActs[app.id] && typeof rawActs[app.id] === 'object') ? rawActs[app.id] : null;
+
+        app.accounts.forEach(acc => {
+          const accActs = (appRawActs && appRawActs[acc.id] && typeof appRawActs[acc.id] === 'object')
+            ? appRawActs[acc.id]
+            : null;
+
+          const legacyAccDone = (appRawAcc && typeof appRawAcc[acc.id] === 'boolean')
+            ? appRawAcc[acc.id]
+            : (!appRawAcc && typeof rawDone[app.id] === 'boolean' ? rawDone[app.id] : false);
+
+          (app.activities || []).forEach(act => {
+            if (accActs && typeof accActs[act.id] === 'boolean') {
+              next.activities[app.id][acc.id][act.id] = accActs[act.id];
+            } else {
+              // Миграция старых общих галочек на все активности аккаунта
+              next.activities[app.id][acc.id][act.id] = Boolean(legacyAccDone);
+            }
+          });
+
+          const acts = app.activities || [];
+          const allDone = acts.length > 0 && acts.every(act => Boolean(next.activities[app.id][acc.id][act.id]));
+          next.byAccount[app.id][acc.id] = allDone;
+        });
+
+        next.done[app.id] = app.accounts.length > 0 && app.accounts.every(acc => Boolean(next.byAccount[app.id][acc.id]));
+      });
+
+      return next;
+    }
+
     function loadDailyState() {
       const currentCycleKey = getCycleKey();
       try {
         const saved = localStorage.getItem(DAILY_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && parsed.cycleKey === currentCycleKey && parsed.done && typeof parsed.done === 'object') {
-            return { cycleKey: currentCycleKey, done: parsed.done };
+          if (parsed && parsed.cycleKey === currentCycleKey) {
+            return normalizeDailyStateForApps(parsed, appsData);
           }
         }
       } catch (e) {
         console.error('Ошибка чтения дневных отметок:', e);
       }
-      const fresh = { cycleKey: currentCycleKey, done: {} };
+      const fresh = createEmptyDailyState(appsData);
       saveDailyState(fresh);
       return fresh;
     }
@@ -1454,41 +1935,61 @@
     }
 
     /**
-     * Загрузка и сохранение балансов в localStorage
+     * Загрузка и сохранение балансов и аккаунтов в localStorage
      */
     function getMinimalBalances() {
-      return appsData
-        .filter(a => !a.noCollection)
-        .map(a => ({
-          id: a.id,
-          current: a.current,
-          ...(typeof a.secondary === 'number' ? { secondary: a.secondary } : {})
+      return appsData.map(a => {
+        const active = getActiveAccount(a);
+        const accountsPayload = a.accounts.map(acc => ({
+          id: acc.id,
+          name: acc.name,
+          current: acc.current,
+          ...(typeof a.secondary === 'number' ? { secondary: acc.secondary } : {}),
+          target: a.noTarget ? 0 : acc.target
         }));
+        return {
+          id: a.id,
+          current: active.current,
+          ...(typeof a.secondary === 'number' ? { secondary: active.secondary } : {}),
+          activeAccountId: a.activeAccountId,
+          accounts: accountsPayload
+        };
+      });
     }
 
     function loadData() {
       const defaults = JSON.parse(JSON.stringify(CONFIG.apps));
+      let parsed = null;
       try {
         const saved = localStorage.getItem(CONFIG.storageKey);
         if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            return defaults.map(defApp => {
-              const found = parsed.find(p => p.id === defApp.id);
-              if (found) {
-                defApp.current = typeof found.current === 'number' ? found.current : defApp.current;
-                if (typeof defApp.secondary === 'number' && typeof found.secondary === 'number') {
-                  defApp.secondary = found.secondary;
-                }
-              }
-              return defApp;
-            });
-          }
+          const raw = JSON.parse(saved);
+          if (Array.isArray(raw)) parsed = raw;
         }
       } catch (e) {
         console.error('Ошибка чтения localStorage:', e);
       }
-      return defaults;
+
+      return defaults.map(defApp => {
+        const found = parsed ? parsed.find(p => p.id === defApp.id) : null;
+        if (found && Array.isArray(found.accounts) && found.accounts.length > 0) {
+          defApp.accounts = sanitizeAccounts(found.accounts, defApp);
+          defApp.activeAccountId = (found.activeAccountId && defApp.accounts.some(a => a.id === found.activeAccountId))
+            ? found.activeAccountId
+            : defApp.accounts[0].id;
+        } else if (found) {
+          const curVal = typeof found.current === 'number' ? found.current : defApp.current;
+          const secVal = (typeof defApp.secondary === 'number' && typeof found.secondary === 'number') ? found.secondary : 0;
+          defApp.accounts = [createDefaultAccount(defApp, curVal, secVal, 'Основа', 'default')];
+          defApp.activeAccountId = 'default';
+        } else {
+          defApp.accounts = [createDefaultAccount(defApp, defApp.current || 0, defApp.secondary || 0, 'Основа', 'default')];
+          defApp.activeAccountId = 'default';
+        }
+
+        syncAppTopLevelFromActive(defApp);
+        return defApp;
+      });
     }
 
     function saveData() {
@@ -1551,7 +2052,6 @@
         const raw = url.searchParams.get('sync');
         if (!raw) return '';
         const normalized = normalizeSyncId(raw);
-        // Сразу убираем личный код из адресной строки
         url.searchParams.delete('sync');
         window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
         return /^[A-Z0-9-]{4,24}$/.test(normalized) ? normalized : '';
@@ -1563,11 +2063,7 @@
     function setupBotLinks() {
       const safeUrl = getSafeBotUrl();
       document.querySelectorAll('.js-bot-link').forEach(link => {
-        if (safeUrl) {
-          link.setAttribute('href', safeUrl);
-        } else {
-          link.setAttribute('href', '#');
-        }
+        link.setAttribute('href', safeUrl || '#');
         link.addEventListener('click', (e) => {
           if (!getSafeBotUrl()) {
             e.preventDefault();
@@ -1661,11 +2157,7 @@
       }
 
       if (resetWarn) {
-        if (hasCode) {
-          resetWarn.classList.remove('hidden');
-        } else {
-          resetWarn.classList.add('hidden');
-        }
+        resetWarn.classList.toggle('hidden', !hasCode);
       }
     }
 
@@ -1674,16 +2166,36 @@
 
       if (Array.isArray(data.balances) && data.balances.length > 0) {
         appsData.forEach(app => {
-          if (app.noCollection) return;
           const found = data.balances.find(b => b.id === app.id);
           if (!found) return;
-          if (typeof found.current === 'number' && Number.isFinite(found.current)) {
-            app.current = Math.max(0, Math.floor(found.current));
+
+          const prevActiveId = app.activeAccountId;
+          if (Array.isArray(found.accounts) && found.accounts.length > 0) {
+            app.accounts = sanitizeAccounts(found.accounts, app);
+            if (app.accounts.some(acc => acc.id === prevActiveId)) {
+              app.activeAccountId = prevActiveId;
+            } else if (found.activeAccountId && app.accounts.some(acc => acc.id === found.activeAccountId)) {
+              app.activeAccountId = found.activeAccountId;
+            } else {
+              app.activeAccountId = app.accounts[0].id;
+            }
+            syncAppTopLevelFromActive(app);
             changed = true;
-          }
-          if (typeof app.secondary === 'number' && typeof found.secondary === 'number' && Number.isFinite(found.secondary)) {
-            app.secondary = Math.max(0, Math.floor(found.secondary));
-            changed = true;
+          } else {
+            const targetAcc = app.accounts[0] || createDefaultAccount(app, 0, 0, 'Основа', 'default');
+            if (!app.accounts || app.accounts.length === 0) {
+              app.accounts = [targetAcc];
+              app.activeAccountId = targetAcc.id;
+            }
+            if (typeof found.current === 'number' && Number.isFinite(found.current)) {
+              targetAcc.current = Math.max(0, Math.floor(found.current));
+              changed = true;
+            }
+            if (typeof app.secondary === 'number' && typeof found.secondary === 'number' && Number.isFinite(found.secondary)) {
+              targetAcc.secondary = Math.max(0, Math.floor(found.secondary));
+              changed = true;
+            }
+            syncAppTopLevelFromActive(app);
           }
         });
         if (changed) {
@@ -1692,21 +2204,24 @@
       }
 
       const currentCycleKey = getCycleKey();
-      if (data.daily && data.daily.cycleKey === currentCycleKey && data.daily.done && typeof data.daily.done === 'object') {
-        dailyState = { cycleKey: currentCycleKey, done: Object.assign({}, data.daily.done) };
+      if (data.daily && data.daily.cycleKey === currentCycleKey) {
+        dailyState = normalizeDailyStateForApps(data.daily, appsData);
         saveDailyState();
         changed = true;
       }
 
       if (changed) {
         appsData.forEach(app => {
-          const card = document.querySelector(`.wallet-card[data-id="${app.id}"]`);
-          if (card) {
-            updateDailyToggleUI(card, app);
-            card.querySelectorAll('.js-balance-input').forEach(inp => {
+          const slot = getCardSlot(app.id);
+          if (slot) {
+            syncCardAccountUI(slot, app);
+            updateDailyToggleUI(slot, app);
+            updateActivitiesUI(slot, app);
+            const active = getActiveAccount(app);
+            slot.querySelectorAll('.js-balance-input').forEach(inp => {
               if (document.activeElement !== inp) {
                 const field = inp.dataset.field;
-                inp.value = formatNum(app[field]);
+                inp.value = formatNum(active[field]);
               }
             });
           }
@@ -1750,7 +2265,6 @@
       };
 
       try {
-        // Content-Type: text/plain предотвращает CORS preflight OPTIONS на стороне Google Apps Script
         const resp = await fetch(CONFIG.syncApiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -2028,7 +2542,6 @@
         showToast('Синхронизация отключена (балансы остались на устройстве)');
       });
 
-      // Подтягиваем свежие данные при возврате во вкладку
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
         if (!syncState.id || !isSyncApiConfigured()) return;
@@ -2041,7 +2554,6 @@
         }
       });
 
-      // Пытаемся доотправить несохранённые правки при закрытии страницы
       window.addEventListener('pagehide', () => {
         if (syncState.id && syncState.dirty && isSyncApiConfigured()) {
           if (syncPushTimer) {
@@ -2091,23 +2603,22 @@
       return `${n} дней`;
     }
 
-    /**
-     * Извлечение короткой даты DD.MM в активном часовом поясе
-     */
     function getShortDeadlineDate() {
       const tz = getActiveTimezone();
       return formatComebackInZone(CONFIG.deadlineISO, tz).shortDate;
     }
 
-    /**
-     * Расчёт итогового баланса (с учётом конвертации 5:1 для Idol Champ)
-     */
-    function getEffectiveTotal(app) {
-      let total = app.current || 0;
-      if (typeof app.secondary === 'number' && app.conversion_rate > 0) {
-        total += Math.floor(app.secondary / app.conversion_rate);
+    function getEffectiveTotal(app, account = null) {
+      const src = account || getActiveAccount(app) || app;
+      let total = src.current || 0;
+      if (typeof src.secondary === 'number' && app.conversion_rate > 0) {
+        total += Math.floor(src.secondary / app.conversion_rate);
       }
       return total;
+    }
+
+    function getCardSlot(appId) {
+      return document.querySelector(`.card-slot[data-id="${appId}"]`);
     }
 
     /**
@@ -2128,9 +2639,9 @@
     }
 
     /**
-     * Блок прогноза с учётом активной вкладки (Базовый сбор / Приблизительная оценка)
+     * Блок прогноза для конкретного аккаунта
      */
-    function getForecastHtml(app, effTotal, cycles) {
+    function getForecastHtml(app, effTotal, cycles, target = app.target) {
       const isApproxMode = forecastMode === 'approx';
       const baseRate = app.daily_min || 0;
       const avgRate = app.daily_avg || 0;
@@ -2141,41 +2652,44 @@
       const strongClass = app.darkText ? 'text-[#111214]' : 'text-white';
       const dividerClass = app.darkText ? 'border-black/10' : 'border-white/20';
 
-      if (rate <= 0) {
-        if (isApproxMode && app.hasRoulette) {
-          return `
-            <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
-              <div class="text-xs font-medium ${mutedClass}">
-                Статистика по рулетке пока собирается — скоро здесь появится ориентировочный прогноз.
-              </div>
-            </div>
-          `;
-        }
-        return '';
-      }
+      if (rate <= 0) return '';
 
       const potential = rate * cycles;
       const usesApproxStats = isApproxMode && app.hasRoulette && avgRate > baseRate;
       const waitingStats = isApproxMode && app.hasRoulette && avgRate <= baseRate;
       const tilde = usesApproxStats ? '~' : '';
 
+      const noteHtml = waitingStats
+        ? `<div class="text-[11px] font-medium ${mutedClass}">Пока по базовому минимуму — статистика рулетки ещё собирается</div>`
+        : '';
+
+      if (app.noTarget) {
+        return `
+          <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
+            <div class="text-xs font-medium ${mutedClass}">
+              До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">${tilde}+${formatNum(potential)}</span>
+            </div>
+            <div class="text-[11px] font-semibold ${mutedClass}">
+              Без фиксированной цели — поинты для голосований на премиях
+            </div>
+            ${noteHtml}
+          </div>
+        `;
+      }
+
       let statusText = '';
-      if (effTotal >= app.target) {
+      if (effTotal >= target) {
         statusText = 'Цель достигнута!';
-      } else if (effTotal + potential >= app.target) {
-        const margin = (effTotal + potential) - app.target;
+      } else if (effTotal + potential >= target) {
+        const margin = (effTotal + potential) - target;
         statusText = `Шанс достичь цели: ${tilde}100% (запас ${tilde}+${formatNum(margin)})`;
       } else {
         const projected = effTotal + potential;
-        const pct = app.target > 0 ? Math.round((projected / app.target) * 100) : 0;
+        const pct = target > 0 ? Math.round((projected / target) * 100) : 0;
         statusText = usesApproxStats
           ? `Ориентир к ${shortDate}: ~${pct}% (~${formatNum(projected)})`
           : `Макс. к ${shortDate}: ${pct}% (${formatNum(projected)})`;
       }
-
-      const noteHtml = waitingStats
-        ? `<div class="text-[11px] font-medium ${mutedClass}">Пока по базовому минимуму — статистика рулетки ещё собирается</div>`
-        : '';
 
       return `
         <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
@@ -2191,32 +2705,639 @@
     }
 
     /**
-     * Рендер и обновление визуального состояния дневной галочки
+     * Обновление вида квадратной ячейки (пусто / прочерк / галочка)
      */
-    function updateDailyToggleUI(card, app) {
-      const btn = card.querySelector('.js-daily-toggle');
-      if (!btn) return;
-
-      const isDone = Boolean(dailyState.done[app.id]);
-      const box = btn.querySelector('.js-daily-box');
-      const checkSvg = btn.querySelector('.js-daily-check');
-
-      btn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
-
-      if (isDone) {
+    function applyTriStateBox(box, checkSvg, dashSvg, state, app) {
+      if (!box || !checkSvg || !dashSvg) return;
+      if (state === 'checked') {
         box.style.backgroundColor = app.badgeBg;
         box.style.borderColor = app.badgeBg;
         checkSvg.style.color = app.badgeText;
         checkSvg.style.opacity = '1';
+        dashSvg.style.opacity = '0';
+      } else if (state === 'partial') {
+        box.style.backgroundColor = app.badgeBg;
+        box.style.borderColor = app.badgeBg;
+        checkSvg.style.opacity = '0';
+        dashSvg.style.color = app.badgeText;
+        dashSvg.style.opacity = '1';
       } else {
         box.style.backgroundColor = 'transparent';
         box.style.borderColor = app.darkText ? 'rgba(17, 18, 20, 0.45)' : 'rgba(255, 255, 255, 0.65)';
         checkSvg.style.opacity = '0';
+        dashSvg.style.opacity = '0';
       }
     }
 
     /**
-     * Первичная отрисовка карточек (вызывается один раз, чтобы CSS-анимация работала плавно)
+     * Обновление главной галочки (привязана к АКТИВНОМУ аккаунту)
+     * и пассивной плашки «Все аккаунты сегодня» под открытой карточкой
+     */
+    function updateDailyToggleUI(slot, app) {
+      const active = getActiveAccount(app);
+      const visualState = getAccountDailyState(app, active.id);
+
+      const btn = slot.querySelector('.js-daily-toggle');
+      if (btn) {
+        const box = btn.querySelector('.js-daily-box');
+        const checkSvg = btn.querySelector('.js-daily-check');
+        const dashSvg = btn.querySelector('.js-daily-dash');
+        btn.setAttribute('aria-checked', visualState === 'checked' ? 'true' : (visualState === 'partial' ? 'mixed' : 'false'));
+        applyTriStateBox(box, checkSvg, dashSvg, visualState, app);
+      }
+
+      // Пассивная плашка «Все аккаунты сегодня»
+      const allInfo = getAppAllAccountsProgress(app);
+      const allLabel = slot.querySelector('.js-all-acc-label');
+      const allBox = slot.querySelector('.js-all-acc-box');
+      const allCheck = slot.querySelector('.js-all-acc-check');
+      const allDash = slot.querySelector('.js-all-acc-dash');
+
+      if (allLabel) {
+        allLabel.textContent = typografText(`Все аккаунты сегодня: ${allInfo.checked} из ${allInfo.total}`);
+        allLabel.classList.toggle('text-[#141416]', allInfo.status === 'checked');
+        allLabel.classList.toggle('text-neutral-500', allInfo.status !== 'checked');
+      }
+
+      if (allBox && allCheck && allDash) {
+        if (allInfo.status === 'checked') {
+          allBox.style.backgroundColor = '#16A34A';
+          allBox.style.borderColor = '#16A34A';
+          allCheck.style.color = '#FFFFFF';
+          allCheck.style.opacity = '1';
+          allDash.style.opacity = '0';
+        } else if (allInfo.status === 'partial') {
+          allBox.style.backgroundColor = '#141416';
+          allBox.style.borderColor = '#141416';
+          allCheck.style.opacity = '0';
+          allDash.style.color = '#FFFFFF';
+          allDash.style.opacity = '1';
+        } else {
+          allBox.style.backgroundColor = 'transparent';
+          allBox.style.borderColor = '#D4D4D4';
+          allCheck.style.opacity = '0';
+          allDash.style.opacity = '0';
+        }
+      }
+    }
+
+    /**
+     * Обновление чек-листа ежедневных активностей для активного аккаунта
+     */
+    function updateActivitiesUI(slot, app) {
+      const listEl = slot.querySelector('.js-activities-list');
+      if (!listEl) return;
+
+      const active = getActiveAccount(app);
+      const tz = getActiveTimezone();
+      const rowBg = app.darkText
+        ? 'bg-black/[0.06] hover:bg-black/[0.11]'
+        : 'bg-white/[0.12] hover:bg-white/[0.19]';
+      const textMain = app.darkText ? 'text-[#111214]' : 'text-white';
+      const textMuted = app.darkText ? 'text-black/60' : 'text-white/70';
+
+      listEl.innerHTML = '';
+      (app.activities || []).forEach(act => {
+        const done = isActivityDone(app.id, active.id, act.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'checkbox');
+        btn.setAttribute('aria-checked', done ? 'true' : 'false');
+        btn.className = `w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors ${rowBg}`;
+
+        const box = document.createElement('span');
+        box.className = 'w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors';
+        if (done) {
+          box.style.backgroundColor = app.badgeBg;
+          box.style.borderColor = app.badgeBg;
+        } else {
+          box.style.backgroundColor = 'transparent';
+          box.style.borderColor = app.darkText ? 'rgba(17, 18, 20, 0.45)' : 'rgba(255, 255, 255, 0.6)';
+        }
+
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 12 12');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.3');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.classList.add('w-2.5', 'h-2.5', 'transition-opacity');
+        svg.style.color = app.badgeText;
+        svg.style.opacity = done ? '1' : '0';
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M2.2 6.2L4.8 8.8L9.8 3.4');
+        svg.appendChild(path);
+        box.appendChild(svg);
+
+        const label = document.createElement('span');
+        label.className = `text-xs font-semibold leading-snug ${done ? `${textMuted} line-through` : textMain}`;
+        label.textContent = typografText(getActivityDisplayLabel(act, tz));
+
+        btn.appendChild(box);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const currentCycleKey = getCycleKey();
+          if (dailyState.cycleKey !== currentCycleKey) {
+            dailyState = createEmptyDailyState(appsData);
+          }
+          const curAcc = getActiveAccount(app);
+          const prevStatus = getAccountDailyState(app, curAcc.id);
+          const nextVal = !isActivityDone(app.id, curAcc.id, act.id);
+          setActivityDone(app.id, curAcc.id, act.id, nextVal);
+          recomputeAppDoneFlags(app);
+          saveDailyState();
+          markLocalDirtyAndSchedulePush();
+
+          updateActivitiesUI(slot, app);
+          updateDailyToggleUI(slot, app);
+          updateAccountDropdownTrigger(slot, app);
+          const dd = slot.querySelector('.js-account-dropdown');
+          if (dd && dd.classList.contains('open')) {
+            renderAccountDropdownList(slot, app);
+          }
+
+          const newStatus = getAccountDailyState(app, curAcc.id);
+          if (nextVal && prevStatus !== 'checked' && newStatus === 'checked') {
+            showEncouragementToast(isEverythingDoneToday());
+          }
+        });
+
+        listEl.appendChild(btn);
+      });
+    }
+
+    /**
+     * Закрытие всех открытых дропдаунов аккаунтов
+     */
+    function closeAllAccountDropdowns(exceptSlot = null) {
+      document.querySelectorAll('.js-account-dropdown.open').forEach(dd => {
+        if (exceptSlot && exceptSlot.contains(dd)) return;
+        dd.classList.remove('open');
+        const trigger = dd.querySelector('.js-acc-dropdown-trigger');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    /**
+     * Мини-индикатор статуса для дропдауна аккаунтов
+     */
+    function buildStatusIconEl(status, app, inverted = false) {
+      const box = document.createElement('span');
+      box.className = 'w-3.5 h-3.5 rounded-[4px] border-[1.5px] flex items-center justify-center shrink-0';
+
+      if (status === 'checked') {
+        box.style.backgroundColor = inverted ? '#FFFFFF' : app.badgeBg;
+        box.style.borderColor = inverted ? '#FFFFFF' : app.badgeBg;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 12 12');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.classList.add('w-2.5', 'h-2.5');
+        svg.style.color = inverted ? '#141416' : app.badgeText;
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', 'M2.2 6.2L4.8 8.8L9.8 3.4');
+        svg.appendChild(p);
+        box.appendChild(svg);
+      } else if (status === 'partial') {
+        box.style.backgroundColor = inverted ? '#FFFFFF' : app.badgeBg;
+        box.style.borderColor = inverted ? '#FFFFFF' : app.badgeBg;
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 12 12');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.5');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.classList.add('w-2.5', 'h-2.5');
+        svg.style.color = inverted ? '#141416' : app.badgeText;
+        const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        p.setAttribute('d', 'M2.4 6H9.6');
+        svg.appendChild(p);
+        box.appendChild(svg);
+      } else {
+        box.style.backgroundColor = 'transparent';
+        box.style.borderColor = inverted
+          ? 'rgba(255,255,255,0.45)'
+          : (app.darkText ? 'rgba(17, 18, 20, 0.35)' : 'rgba(255, 255, 255, 0.5)');
+      }
+      return box;
+    }
+
+    function updateAccountDropdownTrigger(slot, app) {
+      const active = getActiveAccount(app);
+      const isMulti = app.accounts.length > 1;
+      const triggerName = slot.querySelector('.js-acc-trigger-name');
+      const triggerStatus = slot.querySelector('.js-acc-trigger-status');
+      const triggerCount = slot.querySelector('.js-acc-trigger-count');
+
+      if (triggerName) triggerName.textContent = active.name;
+      if (triggerCount && isMulti) {
+        const idx = app.accounts.findIndex(a => a.id === active.id) + 1;
+        triggerCount.textContent = `${idx}/${app.accounts.length}`;
+      }
+      if (triggerStatus) {
+        triggerStatus.innerHTML = '';
+        triggerStatus.appendChild(buildStatusIconEl(getAccountDailyState(app, active.id), app, false));
+      }
+    }
+
+    function renderAccountDropdownList(slot, app) {
+      const listEl = slot.querySelector('.js-acc-dropdown-list');
+      const searchInput = slot.querySelector('.js-acc-search');
+      if (!listEl) return;
+
+      const query = searchInput ? String(searchInput.value || '').trim().toLowerCase() : '';
+      const active = getActiveAccount(app);
+
+      listEl.innerHTML = '';
+      const filtered = query
+        ? app.accounts.filter(acc => acc.name.toLowerCase().includes(query))
+        : app.accounts;
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'py-3 px-2 text-center text-[11px] font-medium text-neutral-400';
+        empty.textContent = 'Аккаунт не найден';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(acc => {
+        const isSelected = acc.id === active.id;
+        const st = getAccountDailyState(app, acc.id);
+        const effTotal = getEffectiveTotal(app, acc);
+
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `w-full px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors ${
+          isSelected
+            ? 'bg-[#141416] text-white'
+            : 'hover:bg-neutral-100 text-[#141416]'
+        }`;
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2 min-w-0';
+
+        // Иконка статуса в светлом меню списка
+        const icon = document.createElement('span');
+        icon.className = 'w-3.5 h-3.5 rounded-[4px] border-[1.5px] flex items-center justify-center shrink-0';
+        if (st === 'checked') {
+          icon.style.backgroundColor = isSelected ? '#FFFFFF' : '#16A34A';
+          icon.style.borderColor = isSelected ? '#FFFFFF' : '#16A34A';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 12 12');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2.5');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.setAttribute('stroke-linejoin', 'round');
+          svg.classList.add('w-2.5', 'h-2.5');
+          svg.style.color = isSelected ? '#141416' : '#FFFFFF';
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', 'M2.2 6.2L4.8 8.8L9.8 3.4');
+          svg.appendChild(p);
+          icon.appendChild(svg);
+        } else if (st === 'partial') {
+          icon.style.backgroundColor = isSelected ? '#FFFFFF' : '#141416';
+          icon.style.borderColor = isSelected ? '#FFFFFF' : '#141416';
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          svg.setAttribute('viewBox', '0 0 12 12');
+          svg.setAttribute('fill', 'none');
+          svg.setAttribute('stroke', 'currentColor');
+          svg.setAttribute('stroke-width', '2.5');
+          svg.setAttribute('stroke-linecap', 'round');
+          svg.classList.add('w-2.5', 'h-2.5');
+          svg.style.color = isSelected ? '#141416' : '#FFFFFF';
+          const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          p.setAttribute('d', 'M2.4 6H9.6');
+          svg.appendChild(p);
+          icon.appendChild(svg);
+        } else {
+          icon.style.backgroundColor = 'transparent';
+          icon.style.borderColor = isSelected ? 'rgba(255,255,255,0.45)' : '#D4D4D4';
+        }
+
+        const nameSpan = document.createElement('span');
+        nameSpan.setAttribute('translate', 'no');
+        nameSpan.className = 'notranslate text-xs font-bold truncate';
+        nameSpan.textContent = acc.name;
+
+        left.appendChild(icon);
+        left.appendChild(nameSpan);
+
+        const right = document.createElement('span');
+        right.className = `text-[11px] font-bold tabular-nums shrink-0 ${isSelected ? 'text-white/75' : 'text-neutral-400'}`;
+        right.textContent = formatNum(effTotal);
+
+        row.appendChild(left);
+        row.appendChild(right);
+
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const dd = slot.querySelector('.js-account-dropdown');
+          const trigger = dd?.querySelector('.js-acc-dropdown-trigger');
+          if (dd) dd.classList.remove('open');
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+
+          if (app.activeAccountId === acc.id) return;
+          app.activeAccountId = acc.id;
+          syncAppTopLevelFromActive(app);
+          saveData();
+          syncCardAccountUI(slot, app);
+          updateDailyToggleUI(slot, app);
+          updateActivitiesUI(slot, app);
+          slot.querySelectorAll('.js-balance-input').forEach(inp => {
+            const field = inp.dataset.field;
+            inp.value = formatNum(acc[field]);
+          });
+          updateCardLive(app.id);
+        });
+
+        listEl.appendChild(row);
+      });
+    }
+
+    function syncCardAccountUI(slot, app) {
+      ensureAppAccounts(app);
+      const isMulti = app.accounts.length > 1;
+      const active = getActiveAccount(app);
+
+      slot.classList.toggle('has-multi-accounts', isMulti);
+
+      const activeBadgeWrap = slot.querySelector('.js-active-account-badge-wrap');
+      const activeBadgeText = slot.querySelector('.js-active-account-badge-text');
+      if (activeBadgeWrap && activeBadgeText) {
+        activeBadgeWrap.classList.toggle('hidden', !isMulti);
+        if (isMulti) activeBadgeText.textContent = active.name;
+      }
+
+      const headerWrap = slot.querySelector('.js-accounts-header');
+      const singleActions = slot.querySelector('.js-single-account-actions');
+      const bigBalanceWrap = slot.querySelector('.js-big-balance-wrap');
+      const searchWrap = slot.querySelector('.js-acc-search-wrap');
+      const dd = slot.querySelector('.js-account-dropdown');
+
+      if (!isMulti) {
+        if (headerWrap) headerWrap.classList.add('hidden');
+        if (singleActions) singleActions.classList.remove('hidden');
+        if (dd) dd.classList.remove('open');
+        if (bigBalanceWrap) {
+          bigBalanceWrap.classList.remove('mt-3.5');
+          bigBalanceWrap.classList.add('mt-5');
+        }
+        return;
+      }
+
+      if (headerWrap) headerWrap.classList.remove('hidden');
+      if (singleActions) singleActions.classList.add('hidden');
+      if (bigBalanceWrap) {
+        bigBalanceWrap.classList.remove('mt-5');
+        bigBalanceWrap.classList.add('mt-3.5');
+      }
+      if (searchWrap) {
+        searchWrap.classList.toggle('hidden', app.accounts.length < 6);
+      }
+
+      updateAccountDropdownTrigger(slot, app);
+      if (dd && dd.classList.contains('open')) {
+        renderAccountDropdownList(slot, app);
+      }
+    }
+
+    /**
+     * Модальное окно добавления, переименования и удаления аккаунта
+     */
+    function openAccountModal(mode, appId, accountId = '') {
+      const app = appsData.find(a => a.id === appId);
+      if (!app) return;
+      ensureAppAccounts(app);
+
+      const active = accountId
+        ? (app.accounts.find(a => a.id === accountId) || getActiveAccount(app))
+        : getActiveAccount(app);
+
+      accountModalState = { mode, appId, accountId: active.id };
+
+      const modal = document.getElementById('account-modal');
+      const titleEl = document.getElementById('account-modal-title');
+      const goalNote = document.getElementById('account-goal-note');
+      const nameInput = document.getElementById('account-name-input');
+      const suggestionsWrap = document.getElementById('account-suggestions-wrap');
+      const suggestionsList = document.getElementById('account-suggestions-list');
+      const errorEl = document.getElementById('account-modal-error');
+      const saveBtn = document.getElementById('save-account-btn');
+      const deleteWrap = document.getElementById('account-delete-wrap');
+      const askDeleteBtn = document.getElementById('ask-delete-account-btn');
+      const confirmDeleteBox = document.getElementById('account-delete-confirm');
+      const deleteNameEl = document.getElementById('account-delete-name');
+
+      errorEl.textContent = '';
+      errorEl.classList.add('hidden');
+      confirmDeleteBox.classList.add('hidden');
+      askDeleteBtn.classList.remove('hidden');
+
+      if (mode === 'add') {
+        titleEl.textContent = 'Новый аккаунт';
+        goalNote.textContent = app.noTarget
+          ? `Для «${app.name}» создастся отдельный баланс Mple Points без фиксированной цели.`
+          : `Для «${app.name}» создастся отдельная цель (${formatNum(app.target)}) — она дублируется, а не делится между аккаунтами.`;
+        nameInput.value = '';
+        saveBtn.textContent = 'Добавить';
+        deleteWrap.classList.add('hidden');
+
+        const suggestions = getSuggestedAccountNames(appId);
+        suggestionsList.innerHTML = '';
+        if (suggestions.length > 0) {
+          suggestionsWrap.classList.remove('hidden');
+          suggestions.forEach(s => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('translate', 'no');
+            btn.className = 'notranslate px-2.5 py-1.5 rounded-xl bg-neutral-100 hover:bg-neutral-200 text-xs font-bold text-neutral-700 transition-colors';
+            btn.textContent = s;
+            btn.addEventListener('click', () => {
+              nameInput.value = s;
+              errorEl.classList.add('hidden');
+              nameInput.focus();
+            });
+            suggestionsList.appendChild(btn);
+          });
+        } else {
+          suggestionsWrap.classList.add('hidden');
+        }
+      } else {
+        titleEl.textContent = 'Настроить аккаунт';
+        goalNote.textContent = app.noTarget
+          ? `Изменить пометку аккаунта для «${app.name}».`
+          : `Изменить пометку аккаунта для «${app.name}». Цель аккаунта: ${formatNum(active.target || app.target)}.`;
+        nameInput.value = active.name;
+        saveBtn.textContent = 'Сохранить';
+        suggestionsWrap.classList.add('hidden');
+
+        if (app.accounts.length > 1) {
+          deleteWrap.classList.remove('hidden');
+          deleteNameEl.textContent = active.name;
+        } else {
+          deleteWrap.classList.add('hidden');
+        }
+      }
+
+      modal.classList.add('open');
+      setTimeout(() => nameInput.focus(), 80);
+    }
+
+    function setupAccountModal() {
+      const modal = document.getElementById('account-modal');
+      const closeBtn = document.getElementById('close-account-btn');
+      const cancelBtn = document.getElementById('cancel-account-btn');
+      const saveBtn = document.getElementById('save-account-btn');
+      const nameInput = document.getElementById('account-name-input');
+      const errorEl = document.getElementById('account-modal-error');
+      const askDeleteBtn = document.getElementById('ask-delete-account-btn');
+      const confirmDeleteBox = document.getElementById('account-delete-confirm');
+      const cancelDeleteBtn = document.getElementById('cancel-delete-account-btn');
+      const confirmDeleteBtn = document.getElementById('confirm-delete-account-btn');
+
+      const closeModal = () => modal.classList.remove('open');
+
+      closeBtn.addEventListener('click', closeModal);
+      cancelBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      nameInput.addEventListener('input', () => {
+        errorEl.textContent = '';
+        errorEl.classList.add('hidden');
+      });
+
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveBtn.click();
+        }
+      });
+
+      saveBtn.addEventListener('click', () => {
+        const rawName = String(nameInput.value || '').trim().replace(/\s+/g, ' ');
+        if (!rawName) {
+          errorEl.textContent = 'Введи короткое название или пометку аккаунта.';
+          errorEl.classList.remove('hidden');
+          nameInput.focus();
+          return;
+        }
+
+        const cleanName = rawName.slice(0, 24);
+        const app = appsData.find(a => a.id === accountModalState.appId);
+        if (!app) {
+          closeModal();
+          return;
+        }
+        ensureAppAccounts(app);
+        const slot = getCardSlot(app.id);
+
+        if (accountModalState.mode === 'add') {
+          const newAcc = createDefaultAccount(app, 0, 0, cleanName, createAccountId());
+          app.accounts.push(newAcc);
+          app.activeAccountId = newAcc.id;
+          syncAppTopLevelFromActive(app);
+          setAllActivitiesForAccount(app, newAcc.id, false);
+          recomputeAppDoneFlags(app);
+          saveData();
+          saveDailyState();
+          markLocalDirtyAndSchedulePush();
+
+          if (slot) {
+            const dd = slot.querySelector('.js-account-dropdown');
+            if (dd) dd.classList.remove('open');
+            syncCardAccountUI(slot, app);
+            updateDailyToggleUI(slot, app);
+            updateActivitiesUI(slot, app);
+            slot.querySelectorAll('.js-balance-input').forEach(inp => {
+              const field = inp.dataset.field;
+              inp.value = formatNum(newAcc[field]);
+            });
+          }
+          updateCardLive(app.id);
+          closeModal();
+          showToast(`Добавлен аккаунт «${cleanName}»`);
+        } else {
+          const targetAcc = app.accounts.find(a => a.id === accountModalState.accountId);
+          if (!targetAcc) {
+            closeModal();
+            return;
+          }
+          targetAcc.name = cleanName;
+          saveData();
+          markLocalDirtyAndSchedulePush();
+          if (slot) {
+            syncCardAccountUI(slot, app);
+          }
+          updateCardLive(app.id);
+          closeModal();
+          showToast('Название обновлено');
+        }
+      });
+
+      askDeleteBtn.addEventListener('click', () => {
+        askDeleteBtn.classList.add('hidden');
+        confirmDeleteBox.classList.remove('hidden');
+      });
+
+      cancelDeleteBtn.addEventListener('click', () => {
+        confirmDeleteBox.classList.add('hidden');
+        askDeleteBtn.classList.remove('hidden');
+      });
+
+      confirmDeleteBtn.addEventListener('click', () => {
+        const app = appsData.find(a => a.id === accountModalState.appId);
+        if (!app || app.accounts.length <= 1) {
+          closeModal();
+          return;
+        }
+        const delId = accountModalState.accountId;
+        app.accounts = app.accounts.filter(a => a.id !== delId);
+        if (dailyState.byAccount && dailyState.byAccount[app.id]) {
+          delete dailyState.byAccount[app.id][delId];
+        }
+        if (dailyState.activities && dailyState.activities[app.id]) {
+          delete dailyState.activities[app.id][delId];
+        }
+        if (app.activeAccountId === delId) {
+          app.activeAccountId = app.accounts[0].id;
+        }
+        syncAppTopLevelFromActive(app);
+        recomputeAppDoneFlags(app);
+        saveData();
+        saveDailyState();
+        markLocalDirtyAndSchedulePush();
+
+        const slot = getCardSlot(app.id);
+        if (slot) {
+          const active = getActiveAccount(app);
+          const dd = slot.querySelector('.js-account-dropdown');
+          if (dd) dd.classList.remove('open');
+          syncCardAccountUI(slot, app);
+          updateDailyToggleUI(slot, app);
+          updateActivitiesUI(slot, app);
+          slot.querySelectorAll('.js-balance-input').forEach(inp => {
+            const field = inp.dataset.field;
+            inp.value = formatNum(active[field]);
+          });
+        }
+        updateCardLive(app.id);
+        closeModal();
+        showToast('Аккаунт удалён');
+      });
+    }
+
+    /**
+     * Первичная отрисовка карточек и нижних плашек «Все аккаунты»
      */
     function buildCardsDOM() {
       const container = document.getElementById('cards-stack');
@@ -2225,10 +3346,14 @@
       container.innerHTML = '';
 
       appsData.forEach((app) => {
+        ensureAppAccounts(app);
+        const active = getActiveAccount(app);
         const isExpanded = app.id === expandedId;
-        const effTotal = getEffectiveTotal(app);
-        const pct = app.target > 0 ? Math.min(100, Math.round((effTotal / app.target) * 100)) : 0;
+        const target = app.noTarget ? 0 : (active.target || app.target);
+        const effTotal = getEffectiveTotal(app, active);
+        const pct = (!app.noTarget && target > 0) ? Math.min(100, Math.round((effTotal / target) * 100)) : 0;
         const isDual = typeof app.secondary === 'number';
+        const isMulti = app.accounts.length > 1;
 
         const textMain = app.darkText ? 'text-[#111214]' : 'text-white';
         const textSub = app.darkText ? 'text-black/70' : 'text-white/80';
@@ -2239,144 +3364,195 @@
         const inputBg = app.darkText
           ? 'bg-black/[0.08] focus:bg-black/[0.14] text-[#111214]'
           : 'bg-white/20 focus:bg-white/30 text-white';
+        const subtleBtnClass = app.darkText
+          ? 'bg-black/[0.08] hover:bg-black/[0.14] text-[#111214]'
+          : 'bg-white/15 hover:bg-white/25 text-white';
 
-        const card = document.createElement('article');
-        card.className = `wallet-card ${isExpanded ? 'expanded' : ''}`;
-        card.style.background = app.bg;
-        card.dataset.id = app.id;
+        const slot = document.createElement('div');
+        slot.className = `card-slot ${isExpanded ? 'expanded' : ''} ${isMulti ? 'has-multi-accounts' : ''}`;
+        slot.dataset.id = app.id;
 
-        card.innerHTML = `
-          <div class="card-inner-pad">
-            <!-- Шапка карточки (выравнивание по верхнему краю) -->
-            <div class="flex items-start justify-between gap-2.5">
-              <!-- Левая часть: иконка 44x44 + название + VPN + валюта -->
-              <div class="flex items-start gap-3 min-w-0">
-                ${getAppLogoHtml(app.id)}
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <h2 translate="no" class="notranslate text-[15px] font-extrabold tracking-tight leading-tight truncate ${textMain}">
-                      ${app.name}
-                    </h2>
-                    ${app.vpn ? `
-                      <span translate="no" class="notranslate px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${vpnBadgeClass}">
-                        VPN
+        slot.innerHTML = `
+          <article class="wallet-card" style="background: ${app.bg};" data-id="${app.id}">
+            <div class="card-inner-pad">
+              <!-- Шапка карточки -->
+              <div class="flex items-start justify-between gap-2.5">
+                <!-- Левая часть: иконка 44x44 + название + VPN + валюта + бейдж активного аккаунта -->
+                <div class="flex items-start gap-3 min-w-0">
+                  ${getAppLogoHtml(app.id)}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <h2 translate="no" class="notranslate text-[15px] font-extrabold tracking-tight leading-tight truncate ${textMain}">
+                        ${app.name}
+                      </h2>
+                      ${app.vpn ? `
+                        <span translate="no" class="notranslate px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${vpnBadgeClass}">
+                          VPN
+                        </span>
+                      ` : ''}
+                    </div>
+                    <div class="mt-0.5 text-[11px] font-semibold leading-snug ${textSub}">
+                      ${app.subtitleHtml || ''}
+                    </div>
+                    <div class="js-active-account-badge-wrap ${isMulti ? '' : 'hidden'} mt-1.5">
+                      <span class="inline-flex items-center max-w-full px-2 py-0.5 rounded-md text-[10px] font-bold leading-tight truncate ${vpnBadgeClass}">
+                        <span translate="no" class="notranslate js-active-account-badge-text truncate"></span>
                       </span>
-                    ` : ''}
-                  </div>
-                  <div class="mt-0.5 text-[11px] font-semibold truncate ${textSub}">
-                    ${getSubtitleHtml(app.id)}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <!-- Правая часть: баланс + контрастная плашка процента -->
-              <div class="flex items-start gap-2 shrink-0">
-                ${app.noCollection ? `
-                  <div class="text-right">
-                    <div class="text-[13px] font-extrabold leading-tight ${textMain}">—</div>
-                  </div>
-                  <span
-                    class="px-2 py-1 rounded-full text-[11px] font-black leading-none shadow-sm"
-                    style="background-color: ${app.badgeBg}; color: ${app.badgeText};"
-                  >
-                    —
-                  </span>
-                ` : `
+                <!-- Правая часть: баланс + контрастная плашка процента (или прочерк для Mnet+) -->
+                <div class="flex items-start gap-2 shrink-0">
                   <div class="text-right">
                     <div class="js-header-total text-[13px] font-extrabold tabular-nums leading-tight ${textMain}">
                       ${formatNum(effTotal)}
                     </div>
                     <div class="js-header-target text-[10px] font-semibold tabular-nums leading-tight ${textSub}">
-                      / ${formatNum(app.target)}
+                      ${app.noTarget ? '/ —' : `/ ${formatNum(target)}`}
                     </div>
                   </div>
                   <span
                     class="js-pct-badge px-2 py-1 rounded-full text-[11px] font-black tabular-nums leading-none shadow-sm"
                     style="background-color: ${app.badgeBg}; color: ${app.badgeText};"
                   >
-                    ${pct}%
+                    ${app.noTarget ? '—' : `${pct}%`}
                   </span>
-                `}
+                </div>
               </div>
-            </div>
 
-            <!-- Подпись Подробнее / Свернуть и дневная галочка -->
-            <div class="pl-14 mt-2.5 flex items-center justify-between gap-2">
-              <span class="js-toggle-hint text-[11px] font-semibold ${textSub}">
-                ${isExpanded ? 'Свернуть' : 'Подробнее'}
-              </span>
-              ${app.noCollection ? '' : `
+              <!-- Подпись Подробнее / Свернуть и главная галочка активного аккаунта -->
+              <div class="pl-14 mt-2.5 flex items-center justify-between gap-2">
+                <span class="js-toggle-hint text-[11px] font-semibold ${textSub}">
+                  ${isExpanded ? 'Свернуть' : 'Подробнее'}
+                </span>
                 <button
                   type="button"
+                  role="checkbox"
+                  aria-checked="false"
                   class="js-daily-toggle inline-flex items-center gap-1.5 text-[11px] font-semibold ${textSub} hover:opacity-100 transition-opacity py-0.5"
                   data-id="${app.id}"
-                  aria-pressed="false"
                 >
                   <span>Сегодня выполнено</span>
-                  <span class="js-daily-box w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center transition-colors shrink-0">
-                    <svg class="js-daily-check w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0;">
+                  <span class="js-daily-box relative w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center transition-colors shrink-0">
+                    <svg class="js-daily-check absolute w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0;">
                       <path d="M2.2 6.2L4.8 8.8L9.8 3.4" />
+                    </svg>
+                    <svg class="js-daily-dash absolute w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="opacity: 0;">
+                      <path d="M2.2 6H9.8" />
                     </svg>
                   </span>
                 </button>
-              `}
-            </div>
+              </div>
 
-            <!-- Раскрывающаяся часть (CSS Grid transition) -->
-            <div class="card-body-wrap">
-              <div class="card-body-inner">
-                ${app.noCollection ? `
-                  <div class="mt-4 pt-3 border-t ${dividerClass} text-xs leading-relaxed space-y-2 ${textSub}">
-                    <p class="font-semibold ${textMain}">
-                      Накопление валюты не требуется — голосование бесплатное с просмотром рекламы.
-                    </p>
-                    <p id="mnet-schedule">
-                      ${getMnetScheduleHtml(tz)}
-                    </p>
+              <!-- Раскрывающаяся часть -->
+              <div class="card-body-wrap">
+                <div class="card-body-inner">
+                  <!-- Дропдаун переключения аккаунтов (скрыт, пока аккаунт всего один) -->
+                  <div class="js-accounts-header ${isMulti ? '' : 'hidden'} mt-4 pt-3 border-t ${dividerClass}" onclick="event.stopPropagation()">
+                    <div class="js-account-dropdown">
+                      <div class="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-expanded="false"
+                          class="js-acc-dropdown-trigger flex-1 min-w-0 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${subtleBtnClass}"
+                        >
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="js-acc-trigger-status shrink-0 flex items-center"></span>
+                            <span class="text-[11px] font-semibold ${textSub} shrink-0">Аккаунт:</span>
+                            <span translate="no" class="notranslate js-acc-trigger-name text-xs font-extrabold truncate ${textMain}"></span>
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <span class="js-acc-trigger-count text-[10px] font-bold tabular-nums ${textSub}"></span>
+                            <svg class="js-acc-chevron w-3.5 h-3.5 ${textSub}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <path d="M6 9l6 6 6-6" />
+                            </svg>
+                          </div>
+                        </button>
+                        <button
+                          type="button"
+                          class="js-edit-account-btn w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 transition-colors ${subtleBtnClass}"
+                          title="Настроить аккаунт"
+                          aria-label="Настроить аккаунт"
+                        >
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <!-- Выпадающий список (in-flow CSS grid) -->
+                      <div class="acc-dropdown-panel">
+                        <div class="acc-dropdown-panel-inner">
+                          <div class="bg-white rounded-2xl p-2 shadow-lg border border-black/[0.06] text-[#141416]">
+                            <div class="js-acc-search-wrap hidden mb-1.5">
+                              <input
+                                type="text"
+                                class="js-acc-search w-full rounded-xl bg-neutral-100 focus:bg-neutral-200/70 px-3 py-2 text-xs font-medium text-[#141416] placeholder:text-neutral-400 outline-none"
+                                placeholder="Поиск аккаунта…"
+                                autocomplete="off"
+                              />
+                            </div>
+                            <div class="js-acc-dropdown-list acc-dropdown-scroll flex flex-col gap-0.5"></div>
+                            <div class="mt-1.5 pt-1.5 border-t border-black/[0.06]">
+                              <button
+                                type="button"
+                                class="js-add-account-dropdown-btn w-full py-2 px-3 rounded-xl text-xs font-bold text-[#141416] bg-neutral-100 hover:bg-neutral-200 transition-colors text-center"
+                              >
+                                + Добавить аккаунт
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                ` : `
+
                   <!-- Крупная цифра баланса -->
-                  <div class="mt-5 mb-4 flex items-baseline gap-2 flex-wrap">
+                  <div class="js-big-balance-wrap ${isMulti ? 'mt-3.5' : 'mt-5'} mb-4 flex items-baseline gap-2 flex-wrap">
                     <span class="js-big-total text-[42px] font-black tracking-tight tabular-nums leading-none ${textMain}">
                       ${formatNum(effTotal)}
                     </span>
                     <span class="js-big-target text-sm font-bold tabular-nums ${textSub}">
-                      / ${formatNum(app.target)}
+                      ${app.noTarget ? '/ —' : `/ ${formatNum(target)}`}
                     </span>
                   </div>
 
-                  <!-- Точечный прогресс-бар -->
-                  <div class="js-dot-matrix dot-matrix mb-5">
-                    ${getDotsHtml(effTotal, app.target, app.darkText)}
-                  </div>
+                  ${app.noTarget ? '' : `
+                    <!-- Точечный прогресс-бар -->
+                    <div class="js-dot-matrix dot-matrix mb-5">
+                      ${getDotsHtml(effTotal, target, app.darkText)}
+                    </div>
+                  `}
 
-                  <!-- Поля редактирования -->
+                  <!-- Поля редактирования баланса -->
                   <div class="js-inputs-area" onclick="event.stopPropagation()">
                     ${isDual ? `
                       <div class="grid grid-cols-2 gap-2.5">
                         <div>
-                          <label class="block text-[11px] font-bold mb-1.5 ${textSub}">
-                            Розовые сердца
+                          <label class="block text-[11px] font-bold mb-1.5 leading-tight ${textSub}">
+                            ${app.primaryLabelHtml || 'Основная валюта'}
                           </label>
                           <input
                             type="text"
                             inputmode="numeric"
                             data-field="current"
                             data-id="${app.id}"
-                            value="${formatNum(app.current)}"
+                            value="${formatNum(active.current)}"
                             class="js-balance-input w-full rounded-2xl px-3.5 py-2.5 text-base font-extrabold tabular-nums outline-none transition-colors ${inputBg}"
                           />
                         </div>
                         <div>
-                          <label class="block text-[11px] font-bold mb-1.5 ${textSub}">
-                            Синие сердца
+                          <label class="block text-[11px] font-bold mb-1.5 leading-tight ${textSub}">
+                            ${app.secondaryLabelHtml || 'Вторая валюта'}
                           </label>
                           <input
                             type="text"
                             inputmode="numeric"
                             data-field="secondary"
                             data-id="${app.id}"
-                            value="${formatNum(app.secondary)}"
+                            value="${formatNum(active.secondary)}"
                             class="js-balance-input w-full rounded-2xl px-3.5 py-2.5 text-base font-extrabold tabular-nums outline-none transition-colors ${inputBg}"
                           />
                         </div>
@@ -2384,67 +3560,193 @@
                     ` : `
                       <div>
                         <label class="block text-[11px] font-bold mb-1.5 ${textSub}">
-                          Текущий баланс
+                          ${app.primaryLabelHtml || 'Текущий баланс'}
                         </label>
                         <input
                           type="text"
                           inputmode="numeric"
                           data-field="current"
                           data-id="${app.id}"
-                          value="${formatNum(app.current)}"
+                          value="${formatNum(active.current)}"
                           class="js-balance-input w-full rounded-2xl px-4 py-2.5 text-base font-extrabold tabular-nums outline-none transition-colors ${inputBg}"
                         />
                       </div>
                     `}
                   </div>
 
+                  <!-- Чек-лист ежедневных активностей -->
+                  <div class="js-activities-area mt-4 pt-3 border-t ${dividerClass}" onclick="event.stopPropagation()">
+                    <div class="text-[11px] font-bold uppercase tracking-wider mb-2 ${textSub}">
+                      Активности на сегодня
+                    </div>
+                    <div class="js-activities-list flex flex-col gap-1.5"></div>
+                  </div>
+
                   <!-- Блок прогноза -->
                   <div class="js-forecast-box">
-                    ${getForecastHtml(app, effTotal, cycles)}
+                    ${getForecastHtml(app, effTotal, cycles, target)}
                   </div>
-                `}
 
-                ${app.vpn ? `
-                  <!-- Статус VPN (только там, где нужен) -->
-                  <div class="mt-4 pt-3 border-t ${dividerClass} text-xs font-semibold ${textSub}">
-                    Для РФ нужен <span translate="no" class="notranslate">VPN</span>
+                  <!-- Памятка о хранении и дополнительных активностях -->
+                  ${(app.noteText || app.id === 'mnet') ? `
+                    <div class="mt-4 pt-3 border-t ${dividerClass} text-[11px] leading-relaxed space-y-1.5 ${textSub}">
+                      ${app.noteText ? `<p>${app.noteText}</p>` : ''}
+                      ${app.id === 'mnet' ? `<p id="mnet-schedule" class="font-medium ${textMain}">${getMnetScheduleHtml(tz)}</p>` : ''}
+                    </div>
+                  ` : ''}
+
+                  <!-- Действия для режима с 1 аккаунтом -->
+                  <div class="js-single-account-actions ${isMulti ? 'hidden' : ''} mt-3.5 flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+                    <button
+                      type="button"
+                      class="js-add-account-single-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors ${subtleBtnClass}"
+                    >
+                      + Добавить аккаунт
+                    </button>
+                    <button
+                      type="button"
+                      class="js-rename-account-single-btn text-[11px] font-semibold ${textSub} hover:opacity-100 transition-opacity py-1"
+                    >
+                      Переименовать
+                    </button>
                   </div>
-                ` : ''}
+
+                  ${app.vpn ? `
+                    <!-- Статус VPN (только там, где нужен) -->
+                    <div class="mt-4 pt-3 border-t ${dividerClass} text-xs font-semibold ${textSub}">
+                      Для РФ нужен <span translate="no" class="notranslate">VPN</span>
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Пассивная плашка общего статуса всех аккаунтов (видна только при раскрытой карточке и 2+ аккаунтах) -->
+          <div class="all-accounts-bar-wrap" aria-live="polite">
+            <div class="all-accounts-bar-inner">
+              <div class="bg-white rounded-2xl px-4 py-2.5 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)] flex items-center justify-between gap-2">
+                <span class="js-all-acc-label text-[12px] font-semibold text-neutral-500">
+                  Все аккаунты сегодня: 0 из 2
+                </span>
+                <span class="js-all-acc-box relative w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors">
+                  <svg class="js-all-acc-check absolute w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0;">
+                    <path d="M2.2 6.2L4.8 8.8L9.8 3.4" />
+                  </svg>
+                  <svg class="js-all-acc-dash absolute w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="opacity: 0;">
+                    <path d="M2.2 6H9.6" />
+                  </svg>
+                </span>
               </div>
             </div>
           </div>
         `;
 
-        // Обработчик дневной галочки (не раскрывает/не закрывает карточку)
-        const dailyBtn = card.querySelector('.js-daily-toggle');
-        if (dailyBtn) {
-          updateDailyToggleUI(card, app);
-          dailyBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const currentCycleKey = getCycleKey();
-            if (dailyState.cycleKey !== currentCycleKey) {
-              dailyState = { cycleKey: currentCycleKey, done: {} };
-            }
-            const nextState = !dailyState.done[app.id];
-            dailyState.done[app.id] = nextState;
-            saveDailyState();
-            markLocalDirtyAndSchedulePush();
-            updateDailyToggleUI(card, app);
+        // Инициализация аккаунтов, дропдауна и чек-листа
+        syncCardAccountUI(slot, app);
+        updateActivitiesUI(slot, app);
 
-            if (nextState) {
-              const collectible = appsData.filter(a => !a.noCollection);
-              const allDone = collectible.length > 0 && collectible.every(a => dailyState.done[a.id]);
-              showEncouragementToast(allDone);
+        const dd = slot.querySelector('.js-account-dropdown');
+        const ddTrigger = slot.querySelector('.js-acc-dropdown-trigger');
+        const ddSearch = slot.querySelector('.js-acc-search');
+        const addFromDdBtn = slot.querySelector('.js-add-account-dropdown-btn');
+        const editBtn = slot.querySelector('.js-edit-account-btn');
+        const addSingleBtn = slot.querySelector('.js-add-account-single-btn');
+        const renameSingleBtn = slot.querySelector('.js-rename-account-single-btn');
+
+        if (dd && ddTrigger) {
+          ddTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const willOpen = !dd.classList.contains('open');
+            closeAllAccountDropdowns(slot);
+            if (willOpen) {
+              if (ddSearch) ddSearch.value = '';
+              renderAccountDropdownList(slot, app);
+              dd.classList.add('open');
+              ddTrigger.setAttribute('aria-expanded', 'true');
+            } else {
+              dd.classList.remove('open');
+              ddTrigger.setAttribute('aria-expanded', 'false');
             }
           });
         }
 
-        // Плавное переключение аккордеона без перерисовки DOM
-        card.addEventListener('click', () => {
-          toggleAccordion(app.id);
-        });
+        if (ddSearch) {
+          ddSearch.addEventListener('input', () => renderAccountDropdownList(slot, app));
+          ddSearch.addEventListener('click', (e) => e.stopPropagation());
+        }
 
-        container.appendChild(card);
+        if (addFromDdBtn) {
+          addFromDdBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllAccountDropdowns();
+            openAccountModal('add', app.id);
+          });
+        }
+
+        if (editBtn) {
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeAllAccountDropdowns();
+            openAccountModal('edit', app.id, getActiveAccount(app).id);
+          });
+        }
+
+        if (addSingleBtn) {
+          addSingleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openAccountModal('add', app.id);
+          });
+        }
+
+        if (renameSingleBtn) {
+          renameSingleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openAccountModal('edit', app.id, getActiveAccount(app).id);
+          });
+        }
+
+        // Главная галочка (всегда для активного аккаунта)
+        const dailyBtn = slot.querySelector('.js-daily-toggle');
+        if (dailyBtn) {
+          updateDailyToggleUI(slot, app);
+          dailyBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const currentCycleKey = getCycleKey();
+            if (dailyState.cycleKey !== currentCycleKey) {
+              dailyState = createEmptyDailyState(appsData);
+            }
+
+            const curAcc = getActiveAccount(app);
+            const curState = getAccountDailyState(app, curAcc.id);
+            const targetVal = curState !== 'checked';
+            setAllActivitiesForAccount(app, curAcc.id, targetVal);
+            recomputeAppDoneFlags(app);
+            saveDailyState();
+            markLocalDirtyAndSchedulePush();
+
+            updateActivitiesUI(slot, app);
+            updateDailyToggleUI(slot, app);
+            updateAccountDropdownTrigger(slot, app);
+            if (dd && dd.classList.contains('open')) {
+              renderAccountDropdownList(slot, app);
+            }
+
+            if (targetVal) {
+              showEncouragementToast(isEverythingDoneToday());
+            }
+          });
+        }
+
+        // Плавное переключение аккордеона (клик только по самой карточке)
+        const article = slot.querySelector('.wallet-card');
+        if (article) {
+          article.addEventListener('click', () => {
+            toggleAccordion(app.id);
+          });
+        }
+
+        container.appendChild(slot);
       });
 
       lastRendered.mnetSchedule = getMnetScheduleHtml(tz);
@@ -2452,62 +3754,74 @@
     }
 
     /**
-     * Плавное открытие/закрытие карточек через переключение класса .expanded
+     * Плавное открытие/закрытие карточек через класс .expanded на слоте
      */
     function toggleAccordion(clickedId) {
-      const allCards = document.querySelectorAll('.wallet-card');
+      closeAllAccountDropdowns();
+      const allSlots = document.querySelectorAll('.card-slot');
       const isAlreadyOpen = expandedId === clickedId;
       expandedId = isAlreadyOpen ? null : clickedId;
 
-      allCards.forEach(card => {
-        const isNowOpen = card.dataset.id === expandedId;
-        if (isNowOpen) {
-          card.classList.add('expanded');
-        } else {
-          card.classList.remove('expanded');
-        }
-        const hint = card.querySelector('.js-toggle-hint');
+      allSlots.forEach(slot => {
+        const isNowOpen = slot.dataset.id === expandedId;
+        slot.classList.toggle('expanded', isNowOpen);
+        const hint = slot.querySelector('.js-toggle-hint');
         if (hint) {
           hint.textContent = isNowOpen ? 'Свернуть' : 'Подробнее';
+        }
+        const app = appsData.find(a => a.id === slot.dataset.id);
+        if (app) {
+          updateDailyToggleUI(slot, app);
         }
       });
     }
 
     /**
-     * Живое обновление данных внутри конкретной карточки
+     * Живое обновление данных внутри карточки (для активного аккаунта)
      */
     function updateCardLive(appId) {
       const app = appsData.find(a => a.id === appId);
-      if (!app || app.noCollection) return;
+      if (!app) return;
 
-      const card = document.querySelector(`.wallet-card[data-id="${appId}"]`);
-      if (!card) return;
+      const slot = getCardSlot(appId);
+      if (!slot) return;
 
+      const active = getActiveAccount(app);
+      const target = app.noTarget ? 0 : (active.target || app.target);
       const { cycles } = getTimeStats();
-      const effTotal = getEffectiveTotal(app);
-      const pct = app.target > 0 ? Math.min(100, Math.round((effTotal / app.target) * 100)) : 0;
+      const effTotal = getEffectiveTotal(app, active);
+      const pct = (!app.noTarget && target > 0) ? Math.min(100, Math.round((effTotal / target) * 100)) : 0;
 
-      const headerTotal = card.querySelector('.js-header-total');
+      const activeBadgeWrap = slot.querySelector('.js-active-account-badge-wrap');
+      const activeBadgeText = slot.querySelector('.js-active-account-badge-text');
+      if (activeBadgeWrap && activeBadgeText) {
+        activeBadgeWrap.classList.toggle('hidden', app.accounts.length <= 1);
+        if (app.accounts.length > 1) activeBadgeText.textContent = active.name;
+      }
+
+      const headerTotal = slot.querySelector('.js-header-total');
       if (headerTotal) headerTotal.textContent = formatNum(effTotal);
 
-      const headerTarget = card.querySelector('.js-header-target');
-      if (headerTarget) headerTarget.textContent = `/ ${formatNum(app.target)}`;
+      const headerTarget = slot.querySelector('.js-header-target');
+      if (headerTarget) headerTarget.textContent = app.noTarget ? '/ —' : `/ ${formatNum(target)}`;
 
-      const pctBadge = card.querySelector('.js-pct-badge');
-      if (pctBadge) pctBadge.textContent = `${pct}%`;
+      const pctBadge = slot.querySelector('.js-pct-badge');
+      if (pctBadge) pctBadge.textContent = app.noTarget ? '—' : `${pct}%`;
 
-      const bigTotal = card.querySelector('.js-big-total');
+      const bigTotal = slot.querySelector('.js-big-total');
       if (bigTotal) bigTotal.textContent = formatNum(effTotal);
 
-      const bigTarget = card.querySelector('.js-big-target');
-      if (bigTarget) bigTarget.textContent = `/ ${formatNum(app.target)}`;
+      const bigTarget = slot.querySelector('.js-big-target');
+      if (bigTarget) bigTarget.textContent = app.noTarget ? '/ —' : `/ ${formatNum(target)}`;
 
-      const dotMatrix = card.querySelector('.js-dot-matrix');
-      if (dotMatrix) dotMatrix.innerHTML = getDotsHtml(effTotal, app.target, app.darkText);
+      if (!app.noTarget) {
+        const dotMatrix = slot.querySelector('.js-dot-matrix');
+        if (dotMatrix) dotMatrix.innerHTML = getDotsHtml(effTotal, target, app.darkText);
+      }
 
-      const forecastBox = card.querySelector('.js-forecast-box');
+      const forecastBox = slot.querySelector('.js-forecast-box');
       if (forecastBox) {
-        const nextForecastHtml = getForecastHtml(app, effTotal, cycles);
+        const nextForecastHtml = getForecastHtml(app, effTotal, cycles, target);
         if (forecastBox.dataset.rawKey !== nextForecastHtml) {
           forecastBox.dataset.rawKey = nextForecastHtml;
           forecastBox.innerHTML = nextForecastHtml;
@@ -2517,7 +3831,7 @@
     }
 
     /**
-     * Обработчики для полей ввода
+     * Обработчики полей ввода (меняют баланс активного аккаунта)
      */
     function attachInputListeners() {
       const inputs = document.querySelectorAll('.js-balance-input');
@@ -2528,7 +3842,9 @@
           const app = appsData.find(a => a.id === id);
           if (!app) return;
 
-          app[field] = parseNum(e.target.value);
+          const active = getActiveAccount(app);
+          active[field] = parseNum(e.target.value);
+          syncAppTopLevelFromActive(app);
           saveData();
           markLocalDirtyAndSchedulePush();
           updateCardLive(id);
@@ -2540,7 +3856,8 @@
           const app = appsData.find(a => a.id === id);
           if (!app) return;
 
-          e.target.value = formatNum(app[field]);
+          const active = getActiveAccount(app);
+          e.target.value = formatNum(active[field]);
         });
 
         input.addEventListener('focus', (e) => {
@@ -2548,7 +3865,8 @@
           const field = e.target.dataset.field;
           const app = appsData.find(a => a.id === id);
           if (app) {
-            e.target.value = app[field] === 0 ? '' : String(app[field]);
+            const active = getActiveAccount(app);
+            e.target.value = active[field] === 0 ? '' : String(active[field]);
           }
         });
 
@@ -2561,13 +3879,12 @@
     }
 
     /**
-     * Обновление всех дат, таймера, расписания Mnet+, прогнозов и автосброс дневных галочек
+     * Обновление дат, таймера, расписаний, окон LiNC и автосброс дневных галочек
      */
     function updateHeaderTimer(forceTzRefresh = false) {
       const tz = getActiveTimezone();
       const { cycles, resetText, nextResetMs } = getTimeStats();
 
-      // Дата камбэка в выбранном часовом поясе
       const comebackFmt = formatComebackInZone(CONFIG.deadlineISO, tz);
       const comebackHtml = `${typografText(comebackFmt.dateText)}\u00A0${formatTzLabelHtml(comebackFmt.tzLabel)}`;
       if (forceTzRefresh || lastRendered.comebackDate !== comebackHtml) {
@@ -2575,7 +3892,6 @@
         document.getElementById('comeback-date-label').innerHTML = comebackHtml;
       }
 
-      // Время сброса дня в выбранном часовом поясе
       const resetHourStr = formatTimeInZone(nextResetMs, tz);
       const resetTzLabel = getTimezoneShortLabel(tz, nextResetMs);
       const resetLabelHtml = `Сброс дня (${resetHourStr}\u00A0${formatTzLabelHtml(resetTzLabel)})`;
@@ -2584,7 +3900,6 @@
         document.getElementById('reset-label').innerHTML = resetLabelHtml;
       }
 
-      // Подпись в футере
       const footerTzHtml = selectedTimezone === 'auto'
         ? `Часовой пояс: Авто (${formatTzLabelHtml(resetTzLabel)})`
         : `Часовой пояс: ${formatTzLabelHtml(resetTzLabel)}`;
@@ -2593,21 +3908,18 @@
         document.getElementById('footer-tz-btn').innerHTML = footerTzHtml;
       }
 
-      // Обратный отсчёт
       const countdownStr = typografText(resetText);
       if (forceTzRefresh || lastRendered.resetCountdown !== countdownStr) {
         lastRendered.resetCountdown = countdownStr;
         document.getElementById('reset-countdown').textContent = countdownStr;
       }
 
-      // Количество оставшихся дней сбора
       const cyclesStr = typografText(pluralDays(cycles));
       if (forceTzRefresh || lastRendered.cyclesCount !== cyclesStr) {
         lastRendered.cyclesCount = cyclesStr;
         document.getElementById('cycles-count').textContent = cyclesStr;
       }
 
-      // Расписание Mnet+
       const mnetEl = document.getElementById('mnet-schedule');
       if (mnetEl) {
         const mnetHtml = getMnetScheduleHtml(tz);
@@ -2617,14 +3929,21 @@
         }
       }
 
-      // Автосброс дневных галочек (общий для всех поясов в 15:00 UTC)
       const currentCycleKey = getCycleKey();
-      if (dailyState.cycleKey !== currentCycleKey) {
-        dailyState = { cycleKey: currentCycleKey, done: {} };
+      const cycleChanged = dailyState.cycleKey !== currentCycleKey;
+      if (cycleChanged) {
+        dailyState = createEmptyDailyState(appsData);
         saveDailyState();
+      }
+
+      if (cycleChanged || forceTzRefresh) {
         appsData.forEach(app => {
-          const card = document.querySelector(`.wallet-card[data-id="${app.id}"]`);
-          if (card) updateDailyToggleUI(card, app);
+          const slot = getCardSlot(app.id);
+          if (slot) {
+            updateActivitiesUI(slot, app);
+            updateDailyToggleUI(slot, app);
+            updateAccountDropdownTrigger(slot, app);
+          }
         });
       }
 
@@ -2760,7 +4079,7 @@
     }
 
     /**
-     * Модальное окно сброса данных
+     * Модальное окно сброса данных (обнуляет балансы всех аккаунтов, сохраняя ярлыки)
      */
     function setupResetModal() {
       const modal = document.getElementById('reset-modal');
@@ -2778,25 +4097,46 @@
       });
 
       confirmBtn.addEventListener('click', () => {
-        appsData = JSON.parse(JSON.stringify(CONFIG.apps));
+        appsData.forEach(app => {
+          ensureAppAccounts(app);
+          app.accounts.forEach(acc => {
+            acc.current = 0;
+            if (typeof app.secondary === 'number') acc.secondary = 0;
+          });
+          syncAppTopLevelFromActive(app);
+        });
         saveData();
         markLocalDirtyAndSchedulePush();
-        buildCardsDOM();
-        updateHeaderTimer(true);
-        applyTypografToDOM();
+        appsData.forEach(app => {
+          const slot = getCardSlot(app.id);
+          if (slot) {
+            slot.querySelectorAll('.js-balance-input').forEach(inp => { inp.value = '0'; });
+            const dd = slot.querySelector('.js-account-dropdown');
+            if (dd && dd.classList.contains('open')) renderAccountDropdownList(slot, app);
+          }
+          updateCardLive(app.id);
+        });
         modal.classList.remove('open');
       });
     }
 
     /**
-     * Закрытие открытых модальных окон по клавише Escape
+     * Закрытие модалок и выпадающих списков по Escape или клику мимо
      */
-    function setupEscapeHandler() {
+    function setupGlobalDismissHandlers() {
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           document.getElementById('reset-modal').classList.remove('open');
           document.getElementById('tz-modal').classList.remove('open');
           document.getElementById('sync-modal').classList.remove('open');
+          document.getElementById('account-modal').classList.remove('open');
+          closeAllAccountDropdowns();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.js-account-dropdown')) {
+          closeAllAccountDropdowns();
         }
       });
     }
@@ -2920,9 +4260,14 @@
           if (kv[csvKey] !== undefined && kv[csvKey] !== '') {
             const newTarget = parseNum(kv[csvKey]);
             const cfgApp = CONFIG.apps.find(a => a.id === appId);
-            if (cfgApp) cfgApp.target = newTarget;
+            if (cfgApp && !cfgApp.noTarget) cfgApp.target = newTarget;
             const liveApp = appsData.find(a => a.id === appId);
-            if (liveApp) liveApp.target = newTarget;
+            if (liveApp && !liveApp.noTarget) {
+              liveApp.target = newTarget;
+              if (Array.isArray(liveApp.accounts)) {
+                liveApp.accounts.forEach(acc => { acc.target = newTarget; });
+              }
+            }
           }
         });
 
@@ -2933,7 +4278,8 @@
           avg_higher: 'higher',
           avg_linc: 'linc',
           avg_coogoong: 'fancast',
-          avg_coogong: 'fancast'
+          avg_coogong: 'fancast',
+          avg_mnet: 'mnet'
         };
 
         Object.entries(avgMap).forEach(([csvKey, appId]) => {
@@ -2970,15 +4316,15 @@
       updateForecastModeUI(true);
       updateHeaderTimer(true);
       setupResetModal();
+      setupAccountModal();
       setupTimezoneModal();
       setupSyncModal();
       setupBotLinks();
-      setupEscapeHandler();
+      setupGlobalDismissHandlers();
       updateSyncUI();
       applyTypografToDOM();
       syncFromGoogleSheet();
 
-      // Подхватываем код ?sync=... из ссылки Telegram-бота или обновляем сохранённую связку
       const urlSyncCode = extractSyncParamFromUrl();
       if (urlSyncCode) {
         pullFromCloud({
