@@ -17,8 +17,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="img/Favicon.svg">
-  <link rel="apple-touch-icon" href="img/Favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="img/Favicon.svg" />
+  <link rel="icon" type="image/png" href="img/Favicon.png" />
+  <link rel="apple-touch-icon" href="img/Favicon.png" />
 
   <style>
     :root {
@@ -144,7 +145,7 @@
       margin: 0;
     }
 
-    /* Модальное окно сброса */
+    /* Модальные окна */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -178,6 +179,13 @@
 
     .modal-backdrop.open .modal-box {
       transform: translateY(0) scale(1);
+    }
+
+    /* Список поясов внутри модалки */
+    .tz-list-scroll {
+      max-height: 280px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
     }
 
     /* Всплывающее поощрение (тост) внизу экрана */
@@ -236,7 +244,7 @@
     <!-- 1 & 2. Главный заголовок и описание -->
     <header class="mb-5">
       <h1 class="text-[28px] font-black tracking-tight text-[#141416] leading-tight">
-        Ассистент STAY
+        Ассистент <span translate="no" class="notranslate">STAY</span>
       </h1>
       <p class="mt-2 text-[13px] font-medium text-neutral-500 leading-relaxed">
         Трекер накопления валюты для голосований на музыкальных шоу. Вноси актуальный баланс и следи за прогнозом к релизу.
@@ -247,19 +255,35 @@
         <div class="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
           Предстоящий камбэк
         </div>
-        <div id="comeback-title" class="mt-1 text-[15px] font-extrabold text-[#141416] leading-snug">
+        <div id="comeback-title" translate="no" class="notranslate mt-1 text-[15px] font-extrabold text-[#141416] leading-snug">
           LEE KNOW (Stray Kids) — KNOW
         </div>
-        <div class="mt-1.5 flex items-center gap-2 text-xs font-semibold text-neutral-600">
-          <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #F04422;"></span>
-          <span id="comeback-date-label">19 января 2027 в 08:00 МСК</span>
+        <div class="mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-neutral-600">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #F04422;"></span>
+            <span id="comeback-date-label">19 января 2027 в 08:00 МСК</span>
+          </div>
+          <button
+            id="open-tz-btn"
+            type="button"
+            class="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 hover:text-[#141416] flex items-center justify-center shrink-0 transition-colors"
+            title="Сменить часовой пояс"
+            aria-label="Сменить часовой пояс"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+              <path d="M3 3v5h5" />
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+              <path d="M16 16h5v5" />
+            </svg>
+          </button>
         </div>
       </div>
 
       <!-- 4. Инфоблоки 2 и 3: Сброс дня и Осталось для сбора -->
       <div class="mt-2.5 grid grid-cols-2 gap-2.5">
         <div class="bg-white rounded-2xl px-3.5 py-3 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-          <div class="text-[11px] font-semibold text-neutral-400 leading-tight">
+          <div id="reset-label" class="text-[11px] font-semibold text-neutral-400 leading-tight">
             Сброс дня (18:00 МСК)
           </div>
           <div id="reset-countdown" class="mt-1.5 text-[15px] font-extrabold text-[#141416] tabular-nums">
@@ -283,16 +307,23 @@
       <!-- Карточки создаются один раз через JS для плавной CSS-анимации -->
     </section>
 
-    <!-- Футер со сбросом -->
-    <footer class="mt-auto pt-4 flex flex-col items-center gap-1.5 text-center">
+    <!-- Футер со сбросом и часовым поясом -->
+    <footer class="mt-auto pt-4 flex flex-col items-center gap-1 text-center">
       <button
         id="open-reset-btn"
         type="button"
-        class="text-xs font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-4 py-2 rounded-full"
+        class="text-xs font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-4 py-1.5 rounded-full"
       >
         Сбросить данные
       </button>
-      <p class="text-[11px] text-neutral-400">
+      <button
+        id="footer-tz-btn"
+        type="button"
+        class="text-[11px] font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-3 py-1 rounded-full"
+      >
+        Часовой пояс: Авто
+      </button>
+      <p class="mt-0.5 text-[11px] text-neutral-400">
         Прогресс сохраняется автоматически на твоём устройстве
       </p>
     </footer>
@@ -324,6 +355,65 @@
           Сбросить
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно выбора часового пояса -->
+  <div id="tz-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tz-modal-title">
+    <div class="modal-box flex flex-col max-h-[82vh]">
+      <div class="flex items-start justify-between gap-2 mb-1">
+        <h2 id="tz-modal-title" class="text-lg font-extrabold text-[#141416]">
+          Часовой пояс
+        </h2>
+        <button
+          id="close-tz-btn"
+          type="button"
+          class="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </div>
+      <p id="tz-current-info" class="text-xs text-neutral-500 mb-3 leading-relaxed">
+        Сейчас: автоопределение
+      </p>
+
+      <!-- Быстрый выбор -->
+      <div class="flex gap-1.5 mb-3">
+        <button
+          type="button"
+          class="js-tz-quick flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-colors bg-neutral-100 text-neutral-700"
+          data-tz="auto"
+        >
+          Авто
+        </button>
+        <button
+          type="button"
+          class="js-tz-quick flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-colors bg-neutral-100 text-neutral-700"
+          data-tz="Asia/Seoul"
+        >
+          <span translate="no" class="notranslate">KST</span>
+        </button>
+        <button
+          type="button"
+          class="js-tz-quick flex-1 py-2 px-2 rounded-xl text-xs font-bold transition-colors bg-neutral-100 text-neutral-700"
+          data-tz="Europe/Moscow"
+        >
+          МСК
+        </button>
+      </div>
+
+      <!-- Поиск -->
+      <input
+        id="tz-search-input"
+        type="text"
+        placeholder="Поиск города или UTC+..."
+        autocomplete="off"
+        class="w-full rounded-xl bg-neutral-100 focus:bg-neutral-200/70 px-3.5 py-2.5 text-sm font-medium text-[#141416] placeholder:text-neutral-400 outline-none transition-colors mb-2.5"
+      />
+
+      <!-- Список всех мировых часовых поясов -->
+      <div id="tz-list" class="tz-list-scroll flex flex-col gap-1 pr-1"></div>
     </div>
   </div>
 
@@ -445,6 +535,123 @@
       ]
     };
 
+    const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
+    const TZ_STORAGE_KEY = 'support_assistant_tz_v1';
+
+    const FALLBACK_TIMEZONES = [
+      'Pacific/Midway', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles',
+      'America/Denver', 'America/Chicago', 'America/New_York', 'America/Toronto',
+      'America/Sao_Paulo', 'America/Argentina/Buenos_Aires', 'Atlantic/Azores', 'UTC',
+      'Europe/London', 'Europe/Dublin', 'Europe/Lisbon', 'Europe/Paris', 'Europe/Berlin',
+      'Europe/Rome', 'Europe/Madrid', 'Europe/Warsaw', 'Europe/Prague', 'Europe/Vienna',
+      'Europe/Amsterdam', 'Europe/Belgrade', 'Europe/Tirane', 'Europe/Athens', 'Europe/Kyiv',
+      'Europe/Minsk', 'Europe/Moscow', 'Europe/Kaliningrad', 'Europe/Istanbul', 'Europe/Samara',
+      'Asia/Tbilisi', 'Asia/Yerevan', 'Asia/Baku', 'Asia/Dubai', 'Asia/Yekaterinburg',
+      'Asia/Almaty', 'Asia/Astana', 'Asia/Tashkent', 'Asia/Bishkek', 'Asia/Dushanbe',
+      'Asia/Omsk', 'Asia/Novosibirsk', 'Asia/Krasnoyarsk', 'Asia/Bangkok', 'Asia/Jakarta',
+      'Asia/Irkutsk', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Taipei', 'Asia/Manila',
+      'Asia/Kolkata', 'Asia/Yakutsk', 'Asia/Seoul', 'Asia/Tokyo', 'Asia/Vladivostok',
+      'Australia/Sydney', 'Asia/Magadan', 'Asia/Kamchatka', 'Pacific/Auckland'
+    ];
+
+    const TZ_RU_NAMES = {
+      'Europe/Moscow': 'Москва',
+      'Europe/Kaliningrad': 'Калининград',
+      'Europe/Samara': 'Самара',
+      'Asia/Yekaterinburg': 'Екатеринбург',
+      'Asia/Omsk': 'Омск',
+      'Asia/Novosibirsk': 'Новосибирск',
+      'Asia/Krasnoyarsk': 'Красноярск',
+      'Asia/Irkutsk': 'Иркутск',
+      'Asia/Yakutsk': 'Якутск',
+      'Asia/Vladivostok': 'Владивосток',
+      'Asia/Magadan': 'Магадан',
+      'Asia/Kamchatka': 'Петропавловск-Камчатский',
+      'Europe/Minsk': 'Минск',
+      'Europe/Kyiv': 'Киев',
+      'Europe/Kiev': 'Киев',
+      'Asia/Almaty': 'Алматы (Казахстан)',
+      'Asia/Astana': 'Астана (Казахстан)',
+      'Asia/Qyzylorda': 'Кызылорда',
+      'Asia/Aqtau': 'Актау',
+      'Asia/Aqtobe': 'Актобе',
+      'Asia/Tashkent': 'Ташкент',
+      'Asia/Samarkand': 'Самарканд',
+      'Asia/Bishkek': 'Бишкек',
+      'Asia/Dushanbe': 'Душанбе',
+      'Asia/Ashgabat': 'Ашхабад',
+      'Asia/Tbilisi': 'Тбилиси',
+      'Asia/Yerevan': 'Ереван',
+      'Asia/Baku': 'Баку',
+      'Europe/Chisinau': 'Кишинёв',
+      'Europe/Istanbul': 'Стамбул',
+      'Europe/Warsaw': 'Варшава',
+      'Europe/Berlin': 'Берлин',
+      'Europe/Paris': 'Париж',
+      'Europe/Madrid': 'Мадрид',
+      'Europe/Rome': 'Рим',
+      'Europe/Prague': 'Прага',
+      'Europe/Vienna': 'Вена',
+      'Europe/Amsterdam': 'Амстердам',
+      'Europe/Belgrade': 'Белград',
+      'Europe/Tirane': 'Тирана',
+      'Europe/Athens': 'Афины',
+      'Europe/Riga': 'Рига',
+      'Europe/Vilnius': 'Вильнюс',
+      'Europe/Tallinn': 'Таллин',
+      'Europe/Helsinki': 'Хельсинки',
+      'Europe/London': 'Лондон',
+      'Europe/Lisbon': 'Лиссабон',
+      'Europe/Dublin': 'Дублин',
+      'Asia/Seoul': 'Сеул',
+      'Asia/Tokyo': 'Токио',
+      'Asia/Shanghai': 'Пекин / Шанхай',
+      'Asia/Bangkok': 'Бангкок',
+      'Asia/Dubai': 'Дубай',
+      'Asia/Singapore': 'Сингапур',
+      'Asia/Jakarta': 'Джакарта',
+      'Asia/Manila': 'Манила',
+      'Asia/Kolkata': 'Индия (Калькутта)',
+      'America/New_York': 'Нью-Йорк',
+      'America/Chicago': 'Чикаго',
+      'America/Denver': 'Денвер',
+      'America/Los_Angeles': 'Лос-Анджелес',
+      'America/Toronto': 'Торонто',
+      'America/Sao_Paulo': 'Сан-Паулу',
+      'America/Argentina/Buenos_Aires': 'Буэнос-Айрес',
+      'Australia/Sydney': 'Сидней',
+      'Pacific/Auckland': 'Окленд',
+      'UTC': 'UTC (всемирное)'
+    };
+
+    const ENCOURAGEMENTS = [
+      'Ты молодец, так держать!',
+      'Отлично! Ещё один шаг к цели',
+      'Супер, продолжаем в том же духе!',
+      'Круто! Каждый голос приближает к победе',
+      'Сбор закрыт — ты умница!'
+    ];
+
+    /**
+     * Состояние приложения
+     */
+    let appsData = [];
+    let expandedId = null;
+    let dailyState = { cycleKey: '', done: {} };
+    let selectedTimezone = 'auto';
+    let toastTimer = null;
+    let allTzItemsCache = null;
+
+    // Кэш последних выведенных строк, чтобы не сбрасывать браузерный переводчик раз в минуту
+    const lastRendered = {
+      comebackDate: '',
+      resetLabel: '',
+      resetCountdown: '',
+      cyclesCount: '',
+      mnetSchedule: '',
+      footerTz: ''
+    };
+
     /**
      * Подписи валют (только текст, без эмодзи и иконок)
      */
@@ -527,21 +734,270 @@
     }
 
     /**
-     * Состояние приложения
+     * Работа с часовыми поясами (без запроса геолокации)
      */
-    let appsData = [];
-    let expandedId = null;
-    const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
-    let dailyState = { cycleKey: '', done: {} };
-    let toastTimer = null;
+    function isValidTimezone(tz) {
+      try {
+        Intl.DateTimeFormat(undefined, { timeZone: tz });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
-    const ENCOURAGEMENTS = [
-      'Ты молодец, так держать!',
-      'Отлично! Ещё один шаг к цели',
-      'Супер, продолжаем в том же духе!',
-      'Круто! Каждый голос приближает к победе',
-      'Сбор закрыт — ты умница!'
-    ];
+    function getDeviceTimezone() {
+      try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow';
+      } catch (e) {
+        return 'Europe/Moscow';
+      }
+    }
+
+    function getActiveTimezone() {
+      if (selectedTimezone && selectedTimezone !== 'auto' && isValidTimezone(selectedTimezone)) {
+        return selectedTimezone;
+      }
+      return getDeviceTimezone();
+    }
+
+    function loadTimezonePref() {
+      try {
+        const saved = localStorage.getItem(TZ_STORAGE_KEY);
+        if (saved && (saved === 'auto' || isValidTimezone(saved))) {
+          return saved;
+        }
+      } catch (e) {
+        console.error('Ошибка чтения часового пояса:', e);
+      }
+      return 'auto';
+    }
+
+    function saveTimezonePref(tz) {
+      try {
+        localStorage.setItem(TZ_STORAGE_KEY, tz);
+      } catch (e) {
+        console.error('Ошибка сохранения часового пояса:', e);
+      }
+    }
+
+    function getTimezoneShortLabel(tz, dateMs = Date.now()) {
+      if (tz === 'Europe/Moscow') return 'МСК';
+      if (tz === 'Asia/Seoul') return 'KST';
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          timeZoneName: 'shortOffset'
+        }).formatToParts(new Date(dateMs));
+        const tzPart = parts.find(p => p.type === 'timeZoneName');
+        if (tzPart && tzPart.value) {
+          if (tzPart.value === 'GMT') return 'UTC+0';
+          return tzPart.value.replace('GMT', 'UTC');
+        }
+      } catch (e) {}
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          timeZoneName: 'short'
+        }).formatToParts(new Date(dateMs));
+        const tzPart = parts.find(p => p.type === 'timeZoneName');
+        if (tzPart && tzPart.value) return tzPart.value;
+      } catch (e) {}
+      return tz;
+    }
+
+    function formatTzLabelHtml(label) {
+      if (/^[A-Z0-9+:.\- ]+$/i.test(label)) {
+        return `<span translate="no" class="notranslate">${label}</span>`;
+      }
+      return label;
+    }
+
+    function getTimezoneOffsetMinutes(tz, dateMs = Date.now()) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: tz,
+          timeZoneName: 'shortOffset'
+        }).formatToParts(new Date(dateMs));
+        const tzPart = parts.find(p => p.type === 'timeZoneName');
+        if (!tzPart || !tzPart.value || tzPart.value === 'GMT' || tzPart.value === 'UTC') return 0;
+        const m = tzPart.value.match(/^(?:GMT|UTC)([+-])(\d{1,2})(?::?(\d{2}))?$/);
+        if (m) {
+          const sign = m[1] === '-' ? -1 : 1;
+          const hrs = parseInt(m[2], 10);
+          const mins = m[3] ? parseInt(m[3], 10) : 0;
+          return sign * (hrs * 60 + mins);
+        }
+      } catch (e) {}
+      return 0;
+    }
+
+    function formatOffsetString(offsetMin) {
+      const sign = offsetMin >= 0 ? '+' : '-';
+      const abs = Math.abs(offsetMin);
+      const hrs = String(Math.floor(abs / 60)).padStart(2, '0');
+      const mins = String(abs % 60).padStart(2, '0');
+      return `UTC${sign}${hrs}:${mins}`;
+    }
+
+    function formatTimeInZone(ms, tz) {
+      try {
+        const tParts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: tz,
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(new Date(ms));
+        let hr = tParts.find(p => p.type === 'hour')?.value || '00';
+        const min = tParts.find(p => p.type === 'minute')?.value || '00';
+        if (hr === '24') hr = '00';
+        return `${hr}:${min}`;
+      } catch (e) {
+        return '18:00';
+      }
+    }
+
+    function formatComebackInZone(isoStr, tz) {
+      const date = new Date(isoStr);
+      if (Number.isNaN(date.getTime())) {
+        return {
+          dateText: CONFIG.comebackDateLabel,
+          tzLabel: getTimezoneShortLabel(tz),
+          shortDate: CONFIG.shortDate || '19.01'
+        };
+      }
+
+      const tzLabel = getTimezoneShortLabel(tz, date.getTime());
+      try {
+        const dParts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: tz,
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        }).formatToParts(date);
+        const day = dParts.find(p => p.type === 'day')?.value || '';
+        const month = dParts.find(p => p.type === 'month')?.value || '';
+        const year = dParts.find(p => p.type === 'year')?.value || '';
+
+        const sParts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: tz,
+          day: '2-digit',
+          month: '2-digit'
+        }).formatToParts(date);
+        const sDay = sParts.find(p => p.type === 'day')?.value || '';
+        const sMonth = sParts.find(p => p.type === 'month')?.value || '';
+
+        const timePart = formatTimeInZone(date.getTime(), tz);
+
+        return {
+          dateText: `${day} ${month} ${year} в ${timePart}`,
+          tzLabel,
+          shortDate: (sDay && sMonth) ? `${sDay}.${sMonth}` : (CONFIG.shortDate || '19.01')
+        };
+      } catch (e) {
+        return {
+          dateText: CONFIG.comebackDateLabel,
+          tzLabel,
+          shortDate: CONFIG.shortDate || '19.01'
+        };
+      }
+    }
+
+    function formatWeeklySlot(targetUtcDay, utcHour, utcMin, tz) {
+      const ref = new Date();
+      ref.setUTCHours(utcHour, utcMin, 0, 0);
+      const diffDays = (targetUtcDay - ref.getUTCDay() + 7) % 7;
+      ref.setUTCDate(ref.getUTCDate() + diffDays);
+      try {
+        const parts = new Intl.DateTimeFormat('ru-RU', {
+          timeZone: tz,
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        }).formatToParts(ref);
+        const wd = (parts.find(p => p.type === 'weekday')?.value || '').replace('.', '').toLowerCase();
+        let hr = parts.find(p => p.type === 'hour')?.value || '00';
+        const min = parts.find(p => p.type === 'minute')?.value || '00';
+        if (hr === '24') hr = '00';
+        return `${wd} ${hr}:${min}`;
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function getMnetScheduleHtml(tz) {
+      // В UTC: пре-голосование пт 05:00 – пн 00:00, лайв чт 09:00 – ~10:00
+      const preStart = formatWeeklySlot(5, 5, 0, tz);
+      const preEnd = formatWeeklySlot(1, 0, 0, tz);
+      const liveStart = formatWeeklySlot(4, 9, 0, tz);
+      const liveEnd = formatWeeklySlot(4, 10, 0, tz);
+      const tzLabel = getTimezoneShortLabel(tz);
+      const tzHtml = formatTzLabelHtml(tzLabel);
+
+      if (!preStart || !preEnd || !liveStart || !liveEnd) {
+        return `<span translate="no" class="notranslate">M Countdown</span>: пре-голосование (пт 08:00 – пн 03:00 МСК) и лайв-голосование (чт 12:00 – ~13:00 МСК). Лимит: до 5 голосов в день с одного устройства.`;
+      }
+
+      const liveStartParts = liveStart.split(' ');
+      const liveEndParts = liveEnd.split(' ');
+      const liveEndStr = liveEndParts[0] === liveStartParts[0]
+        ? `~${liveEndParts[1]}`
+        : `${liveEndParts[0]} ~${liveEndParts[1]}`;
+
+      return `<span translate="no" class="notranslate">M Countdown</span>: пре-голосование (${typografText(`${preStart} – ${preEnd}`)}\u00A0${tzHtml}) и лайв-голосование (${typografText(`${liveStart} – ${liveEndStr}`)}\u00A0${tzHtml}). Лимит: до 5\u00A0голосов в\u00A0день с\u00A0одного устройства.`;
+    }
+
+    function getTimezoneItems() {
+      if (allTzItemsCache) return allTzItemsCache;
+
+      let zones = [];
+      try {
+        if (typeof Intl.supportedValuesOf === 'function') {
+          zones = Intl.supportedValuesOf('timeZone');
+        }
+      } catch (e) {}
+      if (!zones.length) {
+        zones = FALLBACK_TIMEZONES.slice();
+      }
+
+      const mustInclude = [
+        'Europe/Moscow', 'Asia/Seoul', 'Europe/Kyiv', 'Europe/Minsk',
+        'Asia/Almaty', 'Asia/Tashkent', 'UTC', getDeviceTimezone()
+      ];
+      mustInclude.forEach(tz => {
+        if (tz && isValidTimezone(tz) && !zones.includes(tz)) {
+          zones.push(tz);
+        }
+      });
+
+      const nowMs = Date.now();
+      allTzItemsCache = zones
+        .map(tz => {
+          const offsetMin = getTimezoneOffsetMinutes(tz, nowMs);
+          const offsetStr = formatOffsetString(offsetMin);
+          const shortOffset = getTimezoneShortLabel(tz, nowMs);
+          const parts = tz.split('/');
+          const fallbackCity = parts[parts.length - 1].replace(/_/g, ' ');
+          const ruName = TZ_RU_NAMES[tz] || '';
+          const displayName = ruName || fallbackCity;
+          const cleanId = tz.replace(/_/g, ' ');
+          const searchStr = `${displayName} ${ruName} ${cleanId} ${tz} ${offsetStr} ${shortOffset} ${offsetStr.replace('UTC+0', 'UTC+').replace('UTC-0', 'UTC-')}`.toLowerCase();
+          return {
+            tz,
+            displayName,
+            cleanId,
+            offsetMin,
+            offsetStr,
+            searchStr
+          };
+        })
+        .sort((a, b) => {
+          if (a.offsetMin !== b.offsetMin) return a.offsetMin - b.offsetMin;
+          return a.displayName.localeCompare(b.displayName, 'ru');
+        });
+
+      return allTzItemsCache;
+    }
 
     /**
      * Автотипограф: убирает висячие предлоги, приклеивает тире и числа с единицами измерения
@@ -553,12 +1009,9 @@
     function typografText(text) {
       if (typeof text !== 'string' || !text) return text;
       let result = text;
-      // Два прогона, чтобы обработать подряд идущие короткие слова (например, «и в», «а на»)
       result = result.replace(TYPOGRAF_SHORT_WORDS_RE, '$1$2\u00A0');
       result = result.replace(TYPOGRAF_SHORT_WORDS_RE, '$1$2\u00A0');
-      // Неразрывный пробел перед длинным и средним тире
       result = result.replace(TYPOGRAF_DASH_RE, '\u00A0$1');
-      // Неразрывный пробел между числом и единицами измерения / месяцами
       result = result.replace(TYPOGRAF_NUM_UNITS_RE, '$1\u00A0$2');
       return result;
     }
@@ -619,12 +1072,11 @@
     }
 
     /**
-     * Ключ текущих суток по МСК со сбросом в 18:00 МСК
+     * Глобальный ключ текущих суток со сбросом в 15:00 UTC (= 18:00 МСК = 00:00 KST)
+     * Совпадает со старой формулой, чтобы не сбросить уже отмеченные галочки
      */
-    function getMoscowCycleKey() {
-      const mskOffsetMs = 3 * 60 * 60 * 1000;
-      const mskNow = new Date(Date.now() + mskOffsetMs);
-      const shifted = new Date(mskNow.getTime() - 18 * 60 * 60 * 1000);
+    function getCycleKey() {
+      const shifted = new Date(Date.now() - 15 * 60 * 60 * 1000);
       const y = shifted.getUTCFullYear();
       const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
       const d = String(shifted.getUTCDate()).padStart(2, '0');
@@ -632,10 +1084,10 @@
     }
 
     /**
-     * Загрузка и сохранение дневных галочек (с автосбросом в 18:00 МСК)
+     * Загрузка и сохранение дневных галочек
      */
     function loadDailyState() {
-      const currentCycleKey = getMoscowCycleKey();
+      const currentCycleKey = getCycleKey();
       try {
         const saved = localStorage.getItem(DAILY_STORAGE_KEY);
         if (saved) {
@@ -718,35 +1170,32 @@
     }
 
     /**
-     * Расчёт времени по Москве (UTC+3)
+     * Расчёт оставшегося времени (глобальный сброс в 15:00 UTC = 18:00 МСК = 00:00 KST)
      */
-    function getMoscowTimeStats() {
+    function getTimeStats() {
       const nowMs = Date.now();
       const deadlineMs = new Date(CONFIG.deadlineISO).getTime();
       const diffMs = deadlineMs - nowMs;
 
+      const nextReset = new Date(nowMs);
+      nextReset.setUTCHours(15, 0, 0, 0);
+      if (nowMs >= nextReset.getTime()) {
+        nextReset.setUTCDate(nextReset.getUTCDate() + 1);
+      }
+
       if (diffMs <= 0) {
-        return { cycles: 0, resetText: 'Финиш!' };
+        return { cycles: 0, resetText: 'Финиш!', nextResetMs: nextReset.getTime() };
       }
 
       const cycles = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
-
-      const mskOffsetMs = 3 * 60 * 60 * 1000;
-      const mskNow = new Date(nowMs + mskOffsetMs);
-
-      const nextResetMsk = new Date(mskNow.getTime());
-      nextResetMsk.setUTCHours(18, 0, 0, 0);
-      if (mskNow.getTime() >= nextResetMsk.getTime()) {
-        nextResetMsk.setUTCDate(nextResetMsk.getUTCDate() + 1);
-      }
-
-      const remSec = Math.max(0, Math.floor((nextResetMsk.getTime() - mskNow.getTime()) / 1000));
+      const remSec = Math.max(0, Math.floor((nextReset.getTime() - nowMs) / 1000));
       const hrs = Math.floor(remSec / 3600);
       const mins = Math.floor((remSec % 3600) / 60);
 
       return {
         cycles,
-        resetText: `через ${hrs} ч ${String(mins).padStart(2, '0')} м`
+        resetText: `через ${hrs} ч ${String(mins).padStart(2, '0')} м`,
+        nextResetMs: nextReset.getTime()
       };
     }
 
@@ -759,14 +1208,11 @@
     }
 
     /**
-     * Извлечение короткой даты DD.MM из CONFIG.deadlineISO
+     * Извлечение короткой даты DD.MM в активном часовом поясе
      */
     function getShortDeadlineDate() {
-      const match = String(CONFIG.deadlineISO || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (match) {
-        return `${match[3]}.${match[2]}`;
-      }
-      return CONFIG.shortDate || '19.01';
+      const tz = getActiveTimezone();
+      return formatComebackInZone(CONFIG.deadlineISO, tz).shortDate;
     }
 
     /**
@@ -863,7 +1309,8 @@
      */
     function buildCardsDOM() {
       const container = document.getElementById('cards-stack');
-      const { cycles } = getMoscowTimeStats();
+      const { cycles } = getTimeStats();
+      const tz = getActiveTimezone();
       container.innerHTML = '';
 
       appsData.forEach((app) => {
@@ -896,11 +1343,11 @@
                 ${getAppLogoHtml(app.id)}
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
-                    <h2 class="text-[15px] font-extrabold tracking-tight leading-tight truncate ${textMain}">
+                    <h2 translate="no" class="notranslate text-[15px] font-extrabold tracking-tight leading-tight truncate ${textMain}">
                       ${app.name}
                     </h2>
                     ${app.vpn ? `
-                      <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${vpnBadgeClass}">
+                      <span translate="no" class="notranslate px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase tracking-wider shrink-0 ${vpnBadgeClass}">
                         VPN
                       </span>
                     ` : ''}
@@ -972,8 +1419,8 @@
                     <p class="font-semibold ${textMain}">
                       Накопление валюты не требуется — голосование бесплатное с просмотром рекламы.
                     </p>
-                    <p>
-                      M Countdown: пре-голосование (пт 08:00 – пн 03:00 МСК) и лайв-голосование (чт 12:00 – ~13:00 МСК). Лимит: до 5 голосов в день с одного устройства.
+                    <p id="mnet-schedule">
+                      ${getMnetScheduleHtml(tz)}
                     </p>
                   </div>
                 ` : `
@@ -1046,10 +1493,12 @@
                   </div>
                 `}
 
-                <!-- Статус VPN -->
-                <div class="mt-4 pt-3 border-t ${dividerClass} text-xs font-semibold ${textSub}">
-                  ${app.vpn ? 'VPN нужен' : 'VPN не нужен'}
-                </div>
+                ${app.vpn ? `
+                  <!-- Статус VPN (только там, где нужен) -->
+                  <div class="mt-4 pt-3 border-t ${dividerClass} text-xs font-semibold ${textSub}">
+                    Для РФ нужен <span translate="no" class="notranslate">VPN</span>
+                  </div>
+                ` : ''}
               </div>
             </div>
           </div>
@@ -1061,7 +1510,7 @@
           updateDailyToggleUI(card, app);
           dailyBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const currentCycleKey = getMoscowCycleKey();
+            const currentCycleKey = getCycleKey();
             if (dailyState.cycleKey !== currentCycleKey) {
               dailyState = { cycleKey: currentCycleKey, done: {} };
             }
@@ -1086,6 +1535,7 @@
         container.appendChild(card);
       });
 
+      lastRendered.mnetSchedule = getMnetScheduleHtml(tz);
       attachInputListeners();
     }
 
@@ -1121,7 +1571,7 @@
       const card = document.querySelector(`.wallet-card[data-id="${appId}"]`);
       if (!card) return;
 
-      const { cycles } = getMoscowTimeStats();
+      const { cycles } = getTimeStats();
       const effTotal = getEffectiveTotal(app);
       const pct = app.target > 0 ? Math.min(100, Math.round((effTotal / app.target) * 100)) : 0;
 
@@ -1145,8 +1595,12 @@
 
       const forecastBox = card.querySelector('.js-forecast-box');
       if (forecastBox) {
-        forecastBox.innerHTML = getForecastHtml(app, effTotal, cycles);
-        applyTypografToDOM(forecastBox);
+        const nextForecastHtml = getForecastHtml(app, effTotal, cycles);
+        if (forecastBox.dataset.rawKey !== nextForecastHtml) {
+          forecastBox.dataset.rawKey = nextForecastHtml;
+          forecastBox.innerHTML = nextForecastHtml;
+          applyTypografToDOM(forecastBox);
+        }
       }
     }
 
@@ -1194,14 +1648,64 @@
     }
 
     /**
-     * Обновление таймера в шапке, прогнозов и автосброс дневных галочек в 18:00 МСК
+     * Обновление всех дат, таймера, расписания Mnet+, прогнозов и автосброс дневных галочек
      */
-    function updateHeaderTimer() {
-      const { cycles, resetText } = getMoscowTimeStats();
-      document.getElementById('reset-countdown').textContent = typografText(resetText);
-      document.getElementById('cycles-count').textContent = typografText(pluralDays(cycles));
+    function updateHeaderTimer(forceTzRefresh = false) {
+      const tz = getActiveTimezone();
+      const { cycles, resetText, nextResetMs } = getTimeStats();
 
-      const currentCycleKey = getMoscowCycleKey();
+      // Дата камбэка в выбранном часовом поясе
+      const comebackFmt = formatComebackInZone(CONFIG.deadlineISO, tz);
+      const comebackHtml = `${typografText(comebackFmt.dateText)}\u00A0${formatTzLabelHtml(comebackFmt.tzLabel)}`;
+      if (forceTzRefresh || lastRendered.comebackDate !== comebackHtml) {
+        lastRendered.comebackDate = comebackHtml;
+        document.getElementById('comeback-date-label').innerHTML = comebackHtml;
+      }
+
+      // Время сброса дня в выбранном часовом поясе
+      const resetHourStr = formatTimeInZone(nextResetMs, tz);
+      const resetTzLabel = getTimezoneShortLabel(tz, nextResetMs);
+      const resetLabelHtml = `Сброс дня (${resetHourStr}\u00A0${formatTzLabelHtml(resetTzLabel)})`;
+      if (forceTzRefresh || lastRendered.resetLabel !== resetLabelHtml) {
+        lastRendered.resetLabel = resetLabelHtml;
+        document.getElementById('reset-label').innerHTML = resetLabelHtml;
+      }
+
+      // Подпись в футере
+      const footerTzHtml = selectedTimezone === 'auto'
+        ? `Часовой пояс: Авто (${formatTzLabelHtml(resetTzLabel)})`
+        : `Часовой пояс: ${formatTzLabelHtml(resetTzLabel)}`;
+      if (forceTzRefresh || lastRendered.footerTz !== footerTzHtml) {
+        lastRendered.footerTz = footerTzHtml;
+        document.getElementById('footer-tz-btn').innerHTML = footerTzHtml;
+      }
+
+      // Обратный отсчёт
+      const countdownStr = typografText(resetText);
+      if (forceTzRefresh || lastRendered.resetCountdown !== countdownStr) {
+        lastRendered.resetCountdown = countdownStr;
+        document.getElementById('reset-countdown').textContent = countdownStr;
+      }
+
+      // Количество оставшихся дней сбора
+      const cyclesStr = typografText(pluralDays(cycles));
+      if (forceTzRefresh || lastRendered.cyclesCount !== cyclesStr) {
+        lastRendered.cyclesCount = cyclesStr;
+        document.getElementById('cycles-count').textContent = cyclesStr;
+      }
+
+      // Расписание Mnet+
+      const mnetEl = document.getElementById('mnet-schedule');
+      if (mnetEl) {
+        const mnetHtml = getMnetScheduleHtml(tz);
+        if (forceTzRefresh || lastRendered.mnetSchedule !== mnetHtml) {
+          lastRendered.mnetSchedule = mnetHtml;
+          mnetEl.innerHTML = mnetHtml;
+        }
+      }
+
+      // Автосброс дневных галочек (общий для всех поясов в 15:00 UTC)
+      const currentCycleKey = getCycleKey();
       if (dailyState.cycleKey !== currentCycleKey) {
         dailyState = { cycleKey: currentCycleKey, done: {} };
         saveDailyState();
@@ -1212,6 +1716,130 @@
       }
 
       appsData.forEach(app => updateCardLive(app.id));
+    }
+
+    /**
+     * Модальное окно выбора часового пояса
+     */
+    function updateTzQuickButtons() {
+      const buttons = document.querySelectorAll('.js-tz-quick');
+      buttons.forEach(btn => {
+        const isActive = btn.dataset.tz === selectedTimezone;
+        if (isActive) {
+          btn.style.backgroundColor = '#141416';
+          btn.style.color = '#FFFFFF';
+        } else {
+          btn.style.backgroundColor = '#F3F4F6';
+          btn.style.color = '#374151';
+        }
+      });
+
+      const activeTz = getActiveTimezone();
+      const offsetStr = formatOffsetString(getTimezoneOffsetMinutes(activeTz));
+      const infoEl = document.getElementById('tz-current-info');
+      if (infoEl) {
+        const cleanActive = activeTz.replace(/_/g, ' ');
+        if (selectedTimezone === 'auto') {
+          infoEl.innerHTML = `Сейчас: авто (<span translate="no" class="notranslate">${cleanActive} · ${offsetStr}</span>)`;
+        } else {
+          infoEl.innerHTML = `Выбран: <span translate="no" class="notranslate">${cleanActive} · ${offsetStr}</span>`;
+        }
+      }
+    }
+
+    function renderTzList(query = '') {
+      const listEl = document.getElementById('tz-list');
+      if (!listEl) return;
+
+      const items = getTimezoneItems();
+      const q = String(query || '').trim().toLowerCase();
+      const filtered = q
+        ? items.filter(item => item.searchStr.includes(q))
+        : items;
+
+      const activeTz = getActiveTimezone();
+      listEl.innerHTML = '';
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'text-xs text-neutral-400 text-center py-6';
+        empty.textContent = 'Ничего не найдено';
+        listEl.appendChild(empty);
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+      filtered.forEach(item => {
+        const isSelected = selectedTimezone !== 'auto'
+          ? item.tz === selectedTimezone
+          : item.tz === activeTz;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors ${
+          isSelected
+            ? 'bg-[#F04422]/10 text-[#141416]'
+            : 'hover:bg-neutral-100 text-[#141416]'
+        }`;
+
+        btn.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${item.displayName}</div>
+            <div translate="no" class="notranslate text-[10px] text-neutral-400 truncate">${item.cleanId}</div>
+          </div>
+          <span translate="no" class="notranslate text-[11px] font-bold tabular-nums shrink-0 ${
+            isSelected ? 'text-[#F04422]' : 'text-neutral-500'
+          }">${item.offsetStr}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          selectedTimezone = item.tz;
+          saveTimezonePref(item.tz);
+          updateHeaderTimer(true);
+          document.getElementById('tz-modal').classList.remove('open');
+        });
+
+        fragment.appendChild(btn);
+      });
+
+      listEl.appendChild(fragment);
+    }
+
+    function setupTimezoneModal() {
+      const modal = document.getElementById('tz-modal');
+      const openBtn = document.getElementById('open-tz-btn');
+      const footerBtn = document.getElementById('footer-tz-btn');
+      const closeBtn = document.getElementById('close-tz-btn');
+      const searchInput = document.getElementById('tz-search-input');
+
+      const openModal = () => {
+        searchInput.value = '';
+        updateTzQuickButtons();
+        renderTzList('');
+        modal.classList.add('open');
+      };
+
+      const closeModal = () => modal.classList.remove('open');
+
+      openBtn.addEventListener('click', openModal);
+      footerBtn.addEventListener('click', openModal);
+      closeBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      document.querySelectorAll('.js-tz-quick').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedTimezone = btn.dataset.tz;
+          saveTimezonePref(selectedTimezone);
+          updateHeaderTimer(true);
+          closeModal();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        renderTzList(e.target.value);
+      });
     }
 
     /**
@@ -1233,9 +1861,21 @@
         appsData = JSON.parse(JSON.stringify(CONFIG.apps));
         saveData();
         buildCardsDOM();
-        updateHeaderTimer();
+        updateHeaderTimer(true);
         applyTypografToDOM();
         modal.classList.remove('open');
+      });
+    }
+
+    /**
+     * Закрытие открытых модальных окон по клавише Escape
+     */
+    function setupEscapeHandler() {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          document.getElementById('reset-modal').classList.remove('open');
+          document.getElementById('tz-modal').classList.remove('open');
+        }
       });
     }
 
@@ -1293,19 +1933,14 @@
     }
 
     /**
-     * Форматирование даты YYYY-MM-DD и времени HH:MM в русский формат
+     * Преобразование YYYY-MM-DD и HH:MM (из таблицы в МСК) в ISO-формат
      */
-    function formatRussianDate(dateStr, timeStr) {
+    function parseSheetDateISO(dateStr, timeStr) {
       const parts = dateStr.split('-');
       if (parts.length !== 3) return null;
       const year = parseInt(parts[0], 10);
       const monthIdx = parseInt(parts[1], 10) - 1;
       const day = parseInt(parts[2], 10);
-
-      const months = [
-        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
-        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
-      ];
       if (!year || monthIdx < 0 || monthIdx > 11 || !day) return null;
 
       const dd = String(day).padStart(2, '0');
@@ -1313,7 +1948,6 @@
       const time = timeStr || '08:00';
 
       return {
-        label: `${day} ${months[monthIdx]} ${year} в ${time} МСК`,
         shortDate: `${dd}.${mm}`,
         iso: `${dateStr}T${time}:00+03:00`
       };
@@ -1343,12 +1977,10 @@
         }
 
         if (kv.comeback_date) {
-          const parsedDate = formatRussianDate(kv.comeback_date, kv.comeback_time || '08:00');
+          const parsedDate = parseSheetDateISO(kv.comeback_date, kv.comeback_time || '08:00');
           if (parsedDate) {
             CONFIG.deadlineISO = parsedDate.iso;
-            CONFIG.comebackDateLabel = parsedDate.label;
             CONFIG.shortDate = parsedDate.shortDate;
-            document.getElementById('comeback-date-label').textContent = CONFIG.comebackDateLabel;
           }
         }
 
@@ -1371,7 +2003,7 @@
           }
         });
 
-        updateHeaderTimer();
+        updateHeaderTimer(true);
         applyTypografToDOM();
       } catch (e) {
         // При отсутствии сети или ошибке загрузки тихо оставляем значения по умолчанию
@@ -1383,17 +2015,19 @@
      */
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('comeback-title').textContent = CONFIG.comebackTitle;
-      document.getElementById('comeback-date-label').textContent = CONFIG.comebackDateLabel;
 
+      selectedTimezone = loadTimezonePref();
       appsData = loadData();
       dailyState = loadDailyState();
       buildCardsDOM();
-      updateHeaderTimer();
+      updateHeaderTimer(true);
       setupResetModal();
+      setupTimezoneModal();
+      setupEscapeHandler();
       applyTypografToDOM();
       syncFromGoogleSheet();
 
-      setInterval(updateHeaderTimer, 60000);
+      setInterval(() => updateHeaderTimer(false), 60000);
     });
   </script>
 </body>
