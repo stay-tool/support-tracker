@@ -300,6 +300,39 @@
           </div>
         </div>
       </div>
+
+      <!-- 5. Переключатель режима расчёта прогноза -->
+      <div class="mt-3.5">
+        <div
+          class="bg-white rounded-2xl p-1 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)] grid grid-cols-2 gap-1"
+          role="tablist"
+          aria-label="Режим расчёта прогноза"
+        >
+          <button
+            id="tab-mode-base"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-mode="base"
+            class="js-mode-tab py-2.5 px-2.5 rounded-xl text-xs font-bold transition-colors leading-tight"
+          >
+            Базовый сбор
+          </button>
+          <button
+            id="tab-mode-approx"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-mode="approx"
+            class="js-mode-tab py-2.5 px-2.5 rounded-xl text-xs font-bold transition-colors leading-tight"
+          >
+            Приблизительная оценка
+          </button>
+        </div>
+        <p id="forecast-mode-desc" class="mt-2 px-1 text-[12px] font-medium text-neutral-500 leading-relaxed">
+          Учитывается только гарантированное количество валюты, которое можно собрать за оставшееся время при выполнении ежедневного плана.
+        </p>
+      </div>
     </header>
 
     <!-- Стек карточек приложений -->
@@ -446,6 +479,8 @@
           conversion_rate: 5,
           target: 10000,
           daily_min: 0,
+          daily_avg: 0,
+          hasRoulette: true,
           vpn: false,
           bg: '#EC3B8B',
           textColor: '#FFFFFF',
@@ -459,6 +494,8 @@
           current: 1280,
           target: 6000,
           daily_min: 125,
+          daily_avg: 125,
+          hasRoulette: false,
           vpn: true,
           bg: '#27E693',
           textColor: '#111214',
@@ -472,6 +509,8 @@
           current: 588,
           target: 2500,
           daily_min: 45,
+          daily_avg: 45,
+          hasRoulette: false,
           vpn: true,
           bg: 'linear-gradient(135deg, #6E82F5 0%, #984DF2 100%)',
           textColor: '#FFFFFF',
@@ -485,6 +524,8 @@
           current: 624,
           target: 2000,
           daily_min: 71,
+          daily_avg: 71,
+          hasRoulette: true,
           vpn: true,
           bg: '#1C1C21',
           textColor: '#FFFFFF',
@@ -498,6 +539,8 @@
           current: 1171,
           target: 1500,
           daily_min: 144,
+          daily_avg: 144,
+          hasRoulette: true,
           vpn: true,
           bg: 'linear-gradient(135deg, #FF1F87 0%, #A932E0 100%)',
           textColor: '#FFFFFF',
@@ -511,6 +554,8 @@
           current: 3820,
           target: 20000,
           daily_min: 620,
+          daily_avg: 620,
+          hasRoulette: true,
           vpn: false,
           bg: 'linear-gradient(135deg, #0088FF 0%, #00C2FF 100%)',
           textColor: '#FFFFFF',
@@ -524,6 +569,8 @@
           current: 0,
           target: 0,
           daily_min: 0,
+          daily_avg: 0,
+          hasRoulette: false,
           noCollection: true,
           vpn: true,
           bg: '#141416',
@@ -537,6 +584,12 @@
 
     const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
     const TZ_STORAGE_KEY = 'support_assistant_tz_v1';
+    const MODE_STORAGE_KEY = 'support_assistant_mode_v1';
+
+    const FORECAST_MODE_TEXTS = {
+      base: 'Учитывается только гарантированное количество валюты, которое можно собрать за оставшееся время при выполнении ежедневного плана.',
+      approx: 'Ориентировочный прогноз с учётом рулеток и случайных наград. Расчёт опирается на статистику реальных сборов без редких джекпотов — фактический итог зависит от удачи.'
+    };
 
     const FALLBACK_TIMEZONES = [
       'Pacific/Midway', 'Pacific/Honolulu', 'America/Anchorage', 'America/Los_Angeles',
@@ -639,6 +692,7 @@
     let expandedId = null;
     let dailyState = { cycleKey: '', done: {} };
     let selectedTimezone = 'auto';
+    let forecastMode = 'base';
     let toastTimer = null;
     let allTzItemsCache = null;
 
@@ -649,7 +703,8 @@
       resetCountdown: '',
       cyclesCount: '',
       mnetSchedule: '',
-      footerTz: ''
+      footerTz: '',
+      modeDesc: ''
     };
 
     /**
@@ -731,6 +786,69 @@
         default:
           return `<div class="w-11 h-11 rounded-[12px] bg-white/20 shrink-0"></div>`;
       }
+    }
+
+    /**
+     * Загрузка и сохранение режима прогноза (по умолчанию — базовый сбор)
+     */
+    function loadForecastMode() {
+      try {
+        const saved = localStorage.getItem(MODE_STORAGE_KEY);
+        if (saved === 'base' || saved === 'approx') {
+          return saved;
+        }
+      } catch (e) {
+        console.error('Ошибка чтения режима прогноза:', e);
+      }
+      return 'base';
+    }
+
+    function saveForecastMode(mode) {
+      try {
+        localStorage.setItem(MODE_STORAGE_KEY, mode);
+      } catch (e) {
+        console.error('Ошибка сохранения режима прогноза:', e);
+      }
+    }
+
+    function updateForecastModeUI(force = false) {
+      const tabs = document.querySelectorAll('.js-mode-tab');
+      tabs.forEach(tab => {
+        const isActive = tab.dataset.mode === forecastMode;
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (isActive) {
+          tab.style.backgroundColor = '#141416';
+          tab.style.color = '#FFFFFF';
+        } else {
+          tab.style.backgroundColor = 'transparent';
+          tab.style.color = '#737373';
+        }
+      });
+
+      const descEl = document.getElementById('forecast-mode-desc');
+      if (descEl) {
+        const nextDesc = typografText(FORECAST_MODE_TEXTS[forecastMode] || FORECAST_MODE_TEXTS.base);
+        if (force || lastRendered.modeDesc !== nextDesc) {
+          lastRendered.modeDesc = nextDesc;
+          descEl.textContent = nextDesc;
+        }
+      }
+
+      appsData.forEach(app => updateCardLive(app.id));
+    }
+
+    function setupForecastModeTabs() {
+      const tabs = document.querySelectorAll('.js-mode-tab');
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          const nextMode = tab.dataset.mode;
+          if (nextMode !== 'base' && nextMode !== 'approx') return;
+          if (forecastMode === nextMode) return;
+          forecastMode = nextMode;
+          saveForecastMode(forecastMode);
+          updateForecastModeUI(true);
+        });
+      });
     }
 
     /**
@@ -1073,7 +1191,6 @@
 
     /**
      * Глобальный ключ текущих суток со сбросом в 15:00 UTC (= 18:00 МСК = 00:00 KST)
-     * Совпадает со старой формулой, чтобы не сбросить уже отмеченные галочки
      */
     function getCycleKey() {
       const shifted = new Date(Date.now() - 15 * 60 * 60 * 1000);
@@ -1244,37 +1361,64 @@
     }
 
     /**
-     * Блок прогноза (2 строчки)
+     * Блок прогноза с учётом активной вкладки (Базовый сбор / Приблизительная оценка)
      */
     function getForecastHtml(app, effTotal, cycles) {
-      if (!app.daily_min || app.daily_min <= 0) return '';
+      const isApproxMode = forecastMode === 'approx';
+      const baseRate = app.daily_min || 0;
+      const avgRate = app.daily_avg || 0;
+      const rate = isApproxMode ? (avgRate > 0 ? avgRate : baseRate) : baseRate;
 
-      const potential = app.daily_min * cycles;
       const shortDate = getShortDeadlineDate();
       const mutedClass = app.darkText ? 'text-black/70' : 'text-white/80';
       const strongClass = app.darkText ? 'text-[#111214]' : 'text-white';
       const dividerClass = app.darkText ? 'border-black/10' : 'border-white/20';
+
+      if (rate <= 0) {
+        if (isApproxMode && app.hasRoulette) {
+          return `
+            <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
+              <div class="text-xs font-medium ${mutedClass}">
+                Статистика по рулетке пока собирается — скоро здесь появится ориентировочный прогноз.
+              </div>
+            </div>
+          `;
+        }
+        return '';
+      }
+
+      const potential = rate * cycles;
+      const usesApproxStats = isApproxMode && app.hasRoulette && avgRate > baseRate;
+      const waitingStats = isApproxMode && app.hasRoulette && avgRate <= baseRate;
+      const tilde = usesApproxStats ? '~' : '';
 
       let statusText = '';
       if (effTotal >= app.target) {
         statusText = 'Цель достигнута!';
       } else if (effTotal + potential >= app.target) {
         const margin = (effTotal + potential) - app.target;
-        statusText = `Шанс достичь цели: 100% (запас +${formatNum(margin)})`;
+        statusText = `Шанс достичь цели: ${tilde}100% (запас ${tilde}+${formatNum(margin)})`;
       } else {
         const projected = effTotal + potential;
         const pct = app.target > 0 ? Math.round((projected / app.target) * 100) : 0;
-        statusText = `Макс. к ${shortDate}: ${pct}% (${formatNum(projected)})`;
+        statusText = usesApproxStats
+          ? `Ориентир к ${shortDate}: ~${pct}% (~${formatNum(projected)})`
+          : `Макс. к ${shortDate}: ${pct}% (${formatNum(projected)})`;
       }
+
+      const noteHtml = waitingStats
+        ? `<div class="text-[11px] font-medium ${mutedClass}">Пока по базовому минимуму — статистика рулетки ещё собирается</div>`
+        : '';
 
       return `
         <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
           <div class="text-xs font-medium ${mutedClass}">
-            До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">+${formatNum(potential)}</span>
+            До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">${tilde}+${formatNum(potential)}</span>
           </div>
           <div class="text-xs font-extrabold ${strongClass}">
             ${statusText}
           </div>
+          ${noteHtml}
         </div>
       `;
     }
@@ -1954,7 +2098,7 @@
     }
 
     /**
-     * Фоновая синхронизация настроек камбэка и целей из Google Sheets CSV
+     * Фоновая синхронизация настроек камбэка, целей и средней статистики рулеток из Google Sheets CSV
      */
     async function syncFromGoogleSheet() {
       if (!CONFIG.csvUrl) return;
@@ -1990,7 +2134,8 @@
           target_mubeat: 'mubeat',
           target_higher: 'higher',
           target_linc: 'linc',
-          target_coogoong: 'fancast'
+          target_coogoong: 'fancast',
+          target_coogong: 'fancast'
         };
 
         Object.entries(targetMap).forEach(([csvKey, appId]) => {
@@ -2000,6 +2145,26 @@
             if (cfgApp) cfgApp.target = newTarget;
             const liveApp = appsData.find(a => a.id === appId);
             if (liveApp) liveApp.target = newTarget;
+          }
+        });
+
+        const avgMap = {
+          avg_idolchamp: 'idolchamp',
+          avg_muniverse: 'muniverse',
+          avg_mubeat: 'mubeat',
+          avg_higher: 'higher',
+          avg_linc: 'linc',
+          avg_coogoong: 'fancast',
+          avg_coogong: 'fancast'
+        };
+
+        Object.entries(avgMap).forEach(([csvKey, appId]) => {
+          if (kv[csvKey] !== undefined && kv[csvKey] !== '') {
+            const newAvg = parseNum(kv[csvKey]);
+            const cfgApp = CONFIG.apps.find(a => a.id === appId);
+            if (cfgApp) cfgApp.daily_avg = newAvg;
+            const liveApp = appsData.find(a => a.id === appId);
+            if (liveApp) liveApp.daily_avg = newAvg;
           }
         });
 
@@ -2017,9 +2182,12 @@
       document.getElementById('comeback-title').textContent = CONFIG.comebackTitle;
 
       selectedTimezone = loadTimezonePref();
+      forecastMode = loadForecastMode();
       appsData = loadData();
       dailyState = loadDailyState();
       buildCardsDOM();
+      setupForecastModeTabs();
+      updateForecastModeUI(true);
       updateHeaderTimer(true);
       setupResetModal();
       setupTimezoneModal();
