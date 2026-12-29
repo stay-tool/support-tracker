@@ -4809,8 +4809,24 @@
       return src;
     }
 
+    function checkNoStatParam() {
+      try {
+        const url = new URL(window.location.href);
+        const param = url.searchParams.get('nostat');
+        if (param === '1' || param === '0') {
+          const flags = readStatFlags();
+          flags.ignoreStat = (param === '1');
+          writeStatFlags(flags);
+          url.searchParams.delete('nostat');
+          window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+          showToast(flags.ignoreStat ? 'Статистика для этого браузера отключена' : 'Статистика снова включена');
+        }
+      } catch (e) {}
+    }
+
     function sendStatEvent(event, extra = {}) {
       if (!isSyncApiConfigured()) return;
+      if (readStatFlags().ignoreStat) return;
       const payload = JSON.stringify({ action: 'stat', event, ...extra });
       try {
         fetch(CONFIG.syncApiUrl, {
@@ -4824,6 +4840,9 @@
     }
 
     function trackPageVisit() {
+      checkNoStatParam();
+      if (readStatFlags().ignoreStat) return;
+
       const today = getStatDayKey();
       const flags = readStatFlags();
       const isUniqueDay = flags.lastVisitDay !== today;
