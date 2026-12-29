@@ -486,6 +486,16 @@
       >
         Прогресс сохраняется автоматически на твоём устройстве
       </button>
+      <a
+        id="footer-report-link"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-bot-start="report"
+        class="js-bot-link mt-1 text-[11px] font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-3 py-1 rounded-full underline decoration-neutral-300 underline-offset-2"
+      >
+        Сообщить о неточности
+      </a>
     </footer>
   </main>
 
@@ -2061,7 +2071,11 @@
     function setupBotLinks() {
       const safeUrl = getSafeBotUrl();
       document.querySelectorAll('.js-bot-link').forEach(link => {
-        link.setAttribute('href', safeUrl || '#');
+        const startParam = link.dataset.botStart;
+        const targetUrl = safeUrl
+          ? (startParam ? `${safeUrl}?start=${encodeURIComponent(startParam)}` : safeUrl)
+          : '#';
+        link.setAttribute('href', targetUrl);
         link.addEventListener('click', (e) => {
           if (!getSafeBotUrl()) {
             e.preventDefault();
