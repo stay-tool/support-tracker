@@ -900,7 +900,7 @@
           current: 0,
           secondary: 0,
           conversion_rate: 5,
-          target: 10000,
+          target: 17000,
           // 10 (мин. по 1 за 10 рулеток) + 6 (30 Time Chamsim за вход ÷ 5)
           daily_min: 16,
           daily_avg: 16,
@@ -910,7 +910,7 @@
             { id: 'roulette', label: 'Рулетка с рекламой (10 круток, от 1)' },
             { id: 'minigames', label: 'Мини-игры (до 10 реклам)' }
           ],
-          noteText: 'Хранение: Ruby Chamsim — 90 дней, Time Chamsim — до конца календарного месяца. Базовый минимум в день: 16 (10 с рулетки + 6 со входа в пересчёте 5:1).',
+          noteText: 'Голосование на Show Champion. Хранение: Ruby Chamsim — 90 дней, Time Chamsim — до конца календарного месяца (их также стоит копить для уровня аккаунта и кэшбэка). Базовый минимум в день: 16 (10 с рулетки + 6 со входа в пересчёте 5:1).',
           vpn: false,
           bg: '#EC3B8B',
           textColor: '#FFFFFF',
@@ -921,9 +921,12 @@
         {
           id: 'muniverse',
           name: 'Muniverse',
-          subtitleHtml: '<span translate="no" class="notranslate">Ad Lumy</span> (голубые звёзды)',
-          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Ad Lumy</span>',
+          subtitleHtml: '<span translate="no" class="notranslate">Ad Lumy</span> и серебряные звёзды',
+          primaryLabelHtml: '<span translate="no" class="notranslate">Ad Lumy</span> (цель 6 000)',
+          secondaryLabelHtml: 'Серебряные (цель 3 000)',
           current: 0,
+          secondary: 0,
+          conversion_rate: 0,
           target: 6000,
           daily_min: 125,
           daily_avg: 125,
@@ -932,7 +935,7 @@
             { id: 'ads_main', label: 'Реклама — Store (20 × 5)' },
             { id: 'ads_home', label: 'Реклама — Home (5 × 5)' }
           ],
-          noteText: 'Хранение: 60 дней. Дополнительно доступны 3 типа миссий (не входят в минимум). Рулетка за золотые звёзды и отметка за серебряные не учитываются.',
+          noteText: 'Голосование на Show! Music Core. Хранение: Ad Lumy — 60 дней (цель 6 000), серебряные звёзды — 30 дней (цель 3 000). Дополнительно доступны 3 типа миссий (не входят в минимум). Прогресс и прогноз считаются по Ad Lumy.',
           vpn: true,
           bg: '#27E693',
           textColor: '#111214',
@@ -946,14 +949,14 @@
           subtitleHtml: '<span translate="no" class="notranslate">Heart Beats</span> (сердца)',
           primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Heart Beats</span>',
           current: 0,
-          target: 2500,
+          target: 4050,
           daily_min: 45,
           daily_avg: 45,
           hasRoulette: false,
           activities: [
             { id: 'ads', label: 'Просмотр рекламы (15 × 3)' }
           ],
-          noteText: 'Хранение: 90 дней (обменянные лайв-билеты — 7 дней). Дополнительно доступны миссии и викторины.',
+          noteText: 'Голосование на Show! Music Core. Хранение: 90 дней (обменянные лайв-билеты — 7 дней). Дополнительно доступны миссии и викторины.',
           vpn: true,
           bg: 'linear-gradient(135deg, #6E82F5 0%, #984DF2 100%)',
           textColor: '#FFFFFF',
@@ -976,7 +979,7 @@
             { id: 'ads', label: 'Обычная реклама (50 × 1)' },
             { id: 'cards', label: 'Карточки / рулетка (20 × 1+)' }
           ],
-          noteText: 'Хранение: ежедневные — 15 дней, рекламные — 30 дней. На практике в карточках обычно выпадает по 1 Ruby.',
+          noteText: 'Голосование на Inkigayo. Хранение: ежедневные — 15 дней, рекламные — 30 дней, с обмена бриллиантов — 90 дней. На практике в карточках обычно выпадает по 1 Ruby.',
           vpn: true,
           bg: '#1C1C21',
           textColor: '#FFFFFF',
@@ -990,7 +993,7 @@
           subtitleHtml: '<span translate="no" class="notranslate">Fan Points</span> (фан-поинты)',
           primaryLabelHtml: 'Общий баланс <span translate="no" class="notranslate">Fan Points</span>',
           current: 0,
-          target: 1500,
+          target: 4500,
           daily_min: 144,
           daily_avg: 144,
           hasRoulette: true,
@@ -999,7 +1002,7 @@
             { id: 'linc_2', labelKey: 'linc_slot_2', label: 'LiNC: 12 реклам (13:00–01:00 МСК)' },
             { id: 'tin_ads', label: 'tin: 20 реклам (× 6)' }
           ],
-          noteText: 'Хранение: 180 дней. Дополнительно есть миссии (не входят в минимум). Обе отметки LiNC сбрасываются вместе с трекером.',
+          noteText: 'Голосование на Inkigayo. Хранение: 180 дней. Дополнительно есть миссии (не входят в минимум). Обе отметки LiNC сбрасываются вместе с трекером.',
           vpn: true,
           bg: 'linear-gradient(135deg, #FF1F87 0%, #A932E0 100%)',
           textColor: '#FFFFFF',
@@ -1013,7 +1016,7 @@
           subtitleHtml: '<span translate="no" class="notranslate">Blue Hearts</span> (голубые сердца)',
           primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Blue Hearts</span>',
           current: 0,
-          target: 20000,
+          target: 19000,
           daily_min: 620,
           daily_avg: 620,
           hasRoulette: true,
@@ -1022,7 +1025,7 @@
             { id: 'roulette', label: 'Ежедневная рулетка (1 крутка)' },
             { id: 'ads', label: 'Просмотр рекламы (30 × 20)' }
           ],
-          noteText: 'Хранение: рекламные — 30 дней (с миссий — обычно 60 дней). Дополнительно есть миссии; комьюнити-миссии дают серебряные звёзды (для опыта) и не учитываются.',
+          noteText: 'Голосование на Music Bank. Хранение: рекламные — 30 дней (с миссий — обычно 60 дней). Дополнительно есть миссии; комьюнити-миссии дают серебряные звёзды (для опыта) и не учитываются.',
           vpn: false,
           bg: 'linear-gradient(135deg, #0088FF 0%, #00C2FF 100%)',
           textColor: '#FFFFFF',
@@ -1083,6 +1086,75 @@
           darkText: false,
           badgeBg: '#FFFFFF',
           badgeText: '#D62828'
+        },
+        {
+          id: 'duckad',
+          name: 'DUCKAD',
+          subtitleHtml: '<span translate="no" class="notranslate">Vts</span> (корейский стриминг)',
+          primaryLabelHtml: 'Баланс <span translate="no" class="notranslate">Vts</span>',
+          current: 0,
+          target: 0,
+          noTarget: true,
+          noTargetNote: 'Без фиксированной цели — для поддержки стриминга на Melon, Bugs и Genie',
+          daily_min: 0,
+          daily_avg: 0,
+          hasRoulette: false,
+          activities: [
+            { id: 'daily_collect', label: 'Ежедневный сбор Vts' }
+          ],
+          noteText: 'Повышение показателей стриминга на корейских площадках Melon, Bugs и Genie. Хранение Vts — 90 дней, копить можно уже сейчас.',
+          vpn: false,
+          bg: '#FFD400',
+          textColor: '#111214',
+          darkText: true,
+          badgeBg: '#141416',
+          badgeText: '#FFFFFF'
+        },
+        {
+          id: 'kooky',
+          name: 'KOOKY',
+          subtitleHtml: '<span translate="no" class="notranslate">Kooky</span> (печеньки · стриминг)',
+          primaryLabelHtml: 'Баланс печенек',
+          current: 0,
+          target: 0,
+          noTarget: true,
+          noTargetNote: 'Без фиксированной цели — для поддержки корейского стриминга',
+          daily_min: 0,
+          daily_avg: 0,
+          hasRoulette: false,
+          activities: [
+            { id: 'daily_collect', label: 'Ежедневный сбор печенек' }
+          ],
+          noteText: 'Поддержка корейского стриминга. Хранение печенек — до 1 числа второго месяца после получения, копить можно уже сейчас.',
+          vpn: false,
+          bg: 'linear-gradient(135deg, #FF7A18 0%, #FF4E50 100%)',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#E04F16'
+        },
+        {
+          id: 'idoki',
+          name: 'IDOKI',
+          subtitleHtml: 'Сердечки (корейский стриминг)',
+          primaryLabelHtml: 'Баланс сердечек',
+          current: 0,
+          target: 0,
+          noTarget: true,
+          noTargetNote: 'Сбор пока не открыт — копим по команде',
+          daily_min: 0,
+          daily_avg: 0,
+          hasRoulette: false,
+          activities: [
+            { id: 'setup', label: 'Установить приложение и освоиться' }
+          ],
+          noteText: 'Поддержка корейского стриминга. Сердечки быстро сгорают, поэтому сейчас достаточно скачать приложение и подготовить аккаунт — сбор начнётся по отдельной команде.',
+          vpn: false,
+          bg: 'linear-gradient(135deg, #00B4A6 0%, #008F9C 100%)',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#007A85'
         }
       ]
     };
@@ -1149,14 +1221,27 @@
           playStore: 'https://play.google.com/store/apps/details?id=net.ib.mn'
         }
       ],
-      // На будущее: просто раскомментируй этот блок (запятая после choeadol уже стоит)
-      // duckad: [
-      //   {
-      //     name: 'DUCKAD',
-      //     appStore: 'https://apps.apple.com/ru/app/%EB%8D%95%EC%95%A0%EB%93%9C-duckad/id1501653375',
-      //     playStore: 'https://play.google.com/store/apps/details?id=com.gooom.android.fanadvertise'
-      //   }
-      // ]
+      duckad: [
+        {
+          name: 'DUCKAD',
+          appStore: 'https://apps.apple.com/ru/app/%EB%8D%95%EC%95%A0%EB%93%9C-duckad/id1501653375',
+          playStore: 'https://play.google.com/store/apps/details?id=com.gooom.android.fanadvertise'
+        }
+      ],
+      kooky: [
+        {
+          name: 'KOOKY',
+          appStore: 'https://apps.apple.com/us/app/kooky-for-k-pop-fans/id1506564650?l=ru',
+          playStore: 'https://play.google.com/store/apps/details?id=io.kooky.kooky'
+        }
+      ],
+      idoki: [
+        {
+          name: 'IDOKI',
+          appStore: 'https://apps.apple.com/us/app/idoki/id6472414365?l=ru',
+          playStore: 'https://play.google.com/store/apps/details?id=app.idoki.client'
+        }
+      ]
     };
 
     const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
@@ -1472,6 +1557,24 @@
           return `
             <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
               <img src="img/Choeadol.png" alt="Choeadol" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'duckad':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+              <img src="img/Duckad.png" alt="DUCKAD" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'kooky':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+              <img src="img/Kooky.png" alt="KOOKY" class="w-full h-full object-cover" />
+            </div>`;
+
+        case 'idoki':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+              <img src="img/Idoki.png" alt="IDOKI" class="w-full h-full object-cover" />
             </div>`;
 
         default:
@@ -4625,7 +4728,10 @@
           avg_linc: 'linc',
           avg_coogoong: 'fancast',
           avg_mnet: 'mnet',
-          avg_choeadol: 'choeadol'
+          avg_choeadol: 'choeadol',
+          avg_duckad: 'duckad',
+          avg_kooky: 'kooky',
+          avg_idoki: 'idoki'
         };
 
         Object.entries(avgMap).forEach(([csvKey, appId]) => {
