@@ -2357,7 +2357,9 @@
           if (!getSafeBotUrl()) {
             e.preventDefault();
             showToast('Укажи ссылку на бота в CONFIG.botUrl', 'error', 3200);
+            return;
           }
+          sendStatEvent('bot_click');
         });
       });
     }
@@ -4088,6 +4090,7 @@
             recomputeAppDoneFlags(app);
             saveDailyState();
             markLocalDirtyAndSchedulePush();
+            trackEngageOnce();
 
             updateActivitiesUI(slot, app);
             updateDailyToggleUI(slot, app);
@@ -4211,6 +4214,7 @@
           syncAppTopLevelFromActive(app);
           saveData();
           markLocalDirtyAndSchedulePush();
+          trackEngageOnce();
           updateCardLive(id);
         });
 
@@ -4754,6 +4758,95 @@
     }
 
     /**
+     * =========================================================================
+     * АНОНИМНАЯ СТАТИСТИКА (без cookies и сторонних трекеров)
+     * =========================================================================
+     */
+    const STAT_STORAGE_KEY = 'support_assistant_stat_v1';
+
+    function getStatDayKey() {
+      const msk = new Date(Date.now() + 3 * 60 * 60 * 1000);
+      const y = msk.getUTCFullYear();
+      const m = String(msk.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(msk.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function readStatFlags() {
+      try {
+        const raw = localStorage.getItem(STAT_STORAGE_KEY);
+        if (raw) return JSON.parse(raw) || {};
+      } catch (e) {}
+      return {};
+    }
+
+    function writeStatFlags(obj) {
+      try {
+        localStorage.setItem(STAT_STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    function detectTrafficSource() {
+      let src = '';
+      try {
+        const url = new URL(window.location.href);
+        const param = url.searchParams.get('src');
+        if (param) {
+          src = param.toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+          url.searchParams.delete('src');
+          window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+        }
+      } catch (e) {}
+
+      if (!src && document.referrer) {
+        const ref = document.referrer.toLowerCase();
+        if (ref.includes('tiktok.com')) src = 'tiktok';
+        else if (ref.includes('t.me') || ref.includes('telegram.org')) src = 'tg';
+        else src = 'other';
+      }
+
+      if (!src) src = 'direct';
+      return src;
+    }
+
+    function sendStatEvent(event, extra = {}) {
+      if (!isSyncApiConfigured()) return;
+      const payload = JSON.stringify({ action: 'stat', event, ...extra });
+      try {
+        fetch(CONFIG.syncApiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payload,
+          redirect: 'follow',
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function trackPageVisit() {
+      const today = getStatDayKey();
+      const flags = readStatFlags();
+      const isUniqueDay = flags.lastVisitDay !== today;
+      const src = detectTrafficSource();
+
+      flags.lastVisitDay = today;
+      writeStatFlags(flags);
+
+      sendStatEvent('visit', { isUniqueDay, src });
+    }
+
+    function trackEngageOnce() {
+      const today = getStatDayKey();
+      const flags = readStatFlags();
+      if (flags.lastEngageDay === today) return;
+
+      flags.lastEngageDay = today;
+      writeStatFlags(flags);
+
+      sendStatEvent('engage');
+    }
+    
+    /**
      * Инициализация
      */
     window.addEventListener('DOMContentLoaded', () => {
@@ -4797,6 +4890,8 @@
       }
 
       setInterval(() => updateHeaderTimer(false), 60000);
+      
+      trackPageVisit();
     });
   </script>
 </body>
