@@ -1052,6 +1052,36 @@
           badgeBg: '#FFFFFF',
           badgeText: '#141416'
         }
+        {
+          id: 'choeadol',
+          name: 'Choeadol',
+          subtitleHtml: '<span translate="no" class="notranslate">Ever Hearts + Daily Hearts</span>',
+          primaryLabelHtml: '<span translate="no" class="notranslate">Ever Hearts</span> (вечные)',
+          secondaryLabelHtml: '<span translate="no" class="notranslate">Daily Hearts</span> (ежедневные)',
+          current: 0,
+          secondary: 0,
+          conversion_rate: 1,
+          target: 0,
+          noTarget: true,
+          daily_min: 0,
+          daily_avg: 0,
+          hasRoulette: true,
+          activities: [
+            { id: 'friends', label: 'Отправка 3 сердечек друзьям' },
+            { id: 'checkin', label: 'Ежедневная отметка' },
+            { id: 'bonus_time', labelKey: 'choeadol_bonus', label: 'Награда Бонусного времени (с 14:00 МСК)' },
+            { id: 'missions', label: 'Ежедневные миссии (Temu, AliExpress, Choeadol Celeb)' },
+            { id: 'ads', label: 'Просмотр реклам (4 раза в 15 мин)' },
+            { id: 'drain_daily', labelKey: 'choeadol_drain', label: 'Слив ежедневных сердечек до 17:30 МСК' }
+          ],
+          noteText: 'Без фиксированной цели. Daily Hearts сгорают при сбросе дня — их нужно успеть слить заранее. Есть случайные награды; VPN может понадобиться для запуска рекламы.',
+          vpn: true,
+          bg: '#EA3A3D',
+          textColor: '#FFFFFF',
+          darkText: false,
+          badgeBg: '#FFFFFF',
+          badgeText: '#D62828'
+        }
       ]
     };
 
@@ -1364,6 +1394,12 @@
               <img src="img/Mnet.png" alt="Mnet+" class="w-full h-full object-cover" />
             </div>`;
 
+        case 'choeadol':
+          return `
+            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+              <img src="img/Choeadol.png" alt="Choeadol" class="w-full h-full object-cover" />
+            </div>`;
+
         default:
           return `<div class="w-11 h-11 rounded-[12px] bg-white/20 shrink-0"></div>`;
       }
@@ -1572,6 +1608,14 @@
       }
       if (act.labelKey === 'linc_slot_2') {
         return `LiNC: 12 реклам (${t2}–${t1} ${tzLabel})`;
+      }
+      if (act.labelKey === 'choeadol_bonus') {
+        const tBonus = formatUtcClockTime(11, 0, tz);
+        return `Награда Бонусного времени (с ${tBonus} ${tzLabel})`;
+      }
+      if (act.labelKey === 'choeadol_drain') {
+        const tDrain = formatUtcClockTime(14, 30, tz);
+        return `Слив ежедневных сердечек до ${tDrain} ${tzLabel}`;
       }
       return act.label || '';
     }
@@ -4436,7 +4480,8 @@
           avg_linc: 'linc',
           avg_coogoong: 'fancast',
           avg_coogong: 'fancast',
-          avg_mnet: 'mnet'
+          avg_mnet: 'mnet',
+          avg_choeadol: 'choeadol'
         };
 
         Object.entries(avgMap).forEach(([csvKey, appId]) => {
