@@ -486,16 +486,13 @@
       >
         Прогресс сохраняется автоматически на твоём устройстве
       </button>
-      <a
-        id="footer-report-link"
-        href="#"
-        target="_blank"
-        rel="noopener noreferrer"
-        data-bot-start="report"
-        class="js-bot-link mt-1 text-[11px] font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-3 py-1 rounded-full underline decoration-neutral-300 underline-offset-2"
+      <button
+        id="open-report-btn"
+        type="button"
+        class="mt-1 text-[11px] font-semibold text-neutral-400 hover:text-neutral-700 transition-colors px-3 py-1 rounded-full underline decoration-neutral-300 underline-offset-2"
       >
         Сообщить о неточности
-      </a>
+      </button>
     </footer>
   </main>
 
@@ -809,6 +806,62 @@
     </div>
   </div>
 
+  <!-- Модальное окно «Сообщить о неточности» -->
+  <div id="report-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+    <div class="modal-box">
+      <div class="flex items-start justify-between gap-2 mb-1.5">
+        <h2 id="report-modal-title" class="text-lg font-extrabold text-[#141416]">
+          Сообщить о неточности
+        </h2>
+        <button
+          id="close-report-btn"
+          type="button"
+          class="w-7 h-7 rounded-full bg-neutral-100 hover:bg-neutral-200 text-neutral-600 flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
+          aria-label="Закрыть"
+        >
+          ✕
+        </button>
+      </div>
+
+      <p class="text-xs text-neutral-500 leading-relaxed mb-3">
+        Напиши, что изменилось в приложении, лимитах или датах. Сообщение придёт полностью анонимно — без регистрации и Telegram.
+      </p>
+
+      <textarea
+        id="report-text-input"
+        rows="4"
+        maxlength="500"
+        placeholder="Например: в Mubeat изменился срок хранения сердец…"
+        class="w-full rounded-2xl bg-neutral-100 focus:bg-neutral-200/70 px-3.5 py-2.5 text-sm font-medium text-[#141416] placeholder:text-neutral-400 outline-none transition-colors resize-none"
+      ></textarea>
+
+      <div class="mt-1 flex items-center justify-between text-[11px] text-neutral-400">
+        <span>До 500 символов</span>
+        <span id="report-char-count" class="tabular-nums">0 / 500</span>
+      </div>
+
+      <div id="report-modal-error" class="hidden mt-2 text-xs font-semibold text-[#F04422] leading-snug"></div>
+
+      <div class="flex gap-2.5 mt-4">
+        <button
+          id="cancel-report-btn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl text-sm font-bold bg-neutral-100 text-neutral-800 hover:bg-neutral-200 transition-colors"
+        >
+          Отмена
+        </button>
+        <button
+          id="send-report-btn"
+          type="button"
+          class="flex-1 py-3 rounded-2xl text-sm font-bold text-white transition-opacity hover:opacity-90"
+          style="background-color: #141416;"
+        >
+          Отправить
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Всплывающее сообщение с поощрением / статусом -->
   <div id="toast-notice" class="toast-notice" role="status" aria-live="polite">
     <span class="toast-dot"></span>
@@ -1006,6 +1059,7 @@
     const TZ_STORAGE_KEY = 'support_assistant_tz_v1';
     const MODE_STORAGE_KEY = 'support_assistant_mode_v1';
     const SYNC_STORAGE_KEY = 'support_assistant_sync_v1';
+    const REPORT_COOLDOWN_KEY = 'support_assistant_report_ts_v1';
 
     const FORECAST_MODE_TEXTS = {
       base: 'Учитывается только гарантированное количество валюты, которое можно собрать за оставшееся время при выполнении ежедневного плана.',
@@ -4135,6 +4189,93 @@
       });
     }
 
+    function setupReportModal() {
+      const modal = document.getElementById('report-modal');
+      const openBtn = document.getElementById('open-report-btn');
+      const closeBtn = document.getElementById('close-report-btn');
+      const cancelBtn = document.getElementById('cancel-report-btn');
+      const sendBtn = document.getElementById('send-report-btn');
+      const textarea = document.getElementById('report-text-input');
+      const countEl = document.getElementById('report-char-count');
+      const errorEl = document.getElementById('report-modal-error');
+
+      if (!modal || !openBtn) return;
+
+      const showErr = (msg) => {
+        errorEl.textContent = msg || '';
+        errorEl.classList.toggle('hidden', !msg);
+      };
+
+      const openModal = () => {
+        showErr('');
+        countEl.textContent = `${textarea.value.length} / 500`;
+        modal.classList.add('open');
+        setTimeout(() => textarea.focus(), 80);
+      };
+
+      const closeModal = () => modal.classList.remove('open');
+
+      openBtn.addEventListener('click', openModal);
+      closeBtn.addEventListener('click', closeModal);
+      cancelBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      textarea.addEventListener('input', () => {
+        showErr('');
+        countEl.textContent = `${textarea.value.length} / 500`;
+      });
+
+      sendBtn.addEventListener('click', async () => {
+        const text = textarea.value.trim();
+        if (text.length < 3) {
+          showErr('Напиши хотя бы пару слов о неточности.');
+          textarea.focus();
+          return;
+        }
+
+        const lastSent = Number(localStorage.getItem(REPORT_COOLDOWN_KEY) || 0);
+        const waitSec = Math.ceil((60000 - (Date.now() - lastSent)) / 1000);
+        if (waitSec > 0) {
+          showErr(`Подожди ${waitSec} сек. перед следующей отправкой.`);
+          return;
+        }
+
+        if (!isSyncApiConfigured()) {
+          showErr('Отправка временно недоступна — напиши через Telegram-бота.');
+          return;
+        }
+
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Отправка…';
+        showErr('');
+
+        try {
+          const resp = await fetch(CONFIG.syncApiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'report', text }),
+            redirect: 'follow'
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          if (!data || !data.ok) throw new Error((data && data.error) || 'send_failed');
+
+          localStorage.setItem(REPORT_COOLDOWN_KEY, String(Date.now()));
+          textarea.value = '';
+          countEl.textContent = '0 / 500';
+          closeModal();
+          showToast('Спасибо! Сообщение отправлено');
+        } catch (e) {
+          showErr('Не удалось отправить. Проверь интернет или напиши в Telegram-бота.');
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.textContent = 'Отправить';
+        }
+      });
+    }
+
     /**
      * Закрытие модалок и выпадающих списков по Escape или клику мимо
      */
@@ -4145,6 +4286,7 @@
           document.getElementById('tz-modal').classList.remove('open');
           document.getElementById('sync-modal').classList.remove('open');
           document.getElementById('account-modal').classList.remove('open');
+          document.getElementById('report-modal').classList.remove('open');
           closeAllAccountDropdowns();
         }
       });
@@ -4339,6 +4481,7 @@
       updateSyncUI();
       applyTypografToDOM();
       syncFromGoogleSheet();
+      setupReportModal();
 
       const urlSyncCode = extractSyncParamFromUrl();
       if (urlSyncCode) {
