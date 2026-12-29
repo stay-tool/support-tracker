@@ -1085,6 +1085,78 @@
       ]
     };
 
+      const APP_STORE_LINKS = {
+      idolchamp: [
+        {
+          name: 'Idol Champ',
+          appStore: 'https://apps.apple.com/ru/app/idolchamp/id1185735018',
+          playStore: 'https://play.google.com/store/apps/details?id=com.nwz.ichampclient'
+        }
+      ],
+      muniverse: [
+        {
+          name: 'Muniverse',
+          appStore: 'https://apps.apple.com/ru/app/muniverse/id6749677921',
+          playStore: 'https://play.google.com/store/apps/details?id=com.tnk.muniverse'
+        }
+      ],
+      mubeat: [
+        {
+          name: 'Mubeat',
+          appStore: 'https://apps.apple.com/ru/app/mubeat-for-kpop-lovers/id1320789688',
+          playStore: 'https://play.google.com/store/apps/details?id=com.vlending.apps.mubeat'
+        }
+      ],
+      higher: [
+        {
+          name: 'Higher',
+          appStore: 'https://apps.apple.com/ru/app/higher-%ED%95%98%EC%9D%B4%EC%96%B4/id1672001935',
+          playStore: 'https://play.google.com/store/apps/details?id=com.dalcomsoft.mysu.a'
+        }
+      ],
+      linc: [
+        {
+          name: 'LiNC',
+          appStore: 'https://apps.apple.com/ru/app/linc-%EB%A7%81%ED%81%AC/id6467824343',
+          playStore: 'https://play.google.com/store/apps/details?id=io.stayge.youmeonapp'
+        },
+        {
+          name: 'tin',
+          appStore: 'https://apps.apple.com/ru/app/tin-kpop-photocards/id6446240203',
+          playStore: 'https://play.google.com/store/apps/details?id=io.stayge.tin'
+        }
+      ],
+      fancast: [
+        {
+          name: 'Coogoong',
+          appStore: 'https://apps.apple.com/us/app/coogoong/id1641638840?l=ru',
+          playStore: 'https://play.google.com/store/apps/details?id=com.contentsmadang.fancast'
+        }
+      ],
+      mnet: [
+        {
+          name: 'Mnet+',
+          appStore: 'https://apps.apple.com/ru/app/mnet-plus/id6443405421',
+          playStore: 'https://play.google.com/store/apps/details?id=world.mnetplus'
+        }
+      ],
+      choeadol: [
+        {
+          name: 'Choeadol',
+          appStore: 'https://apps.apple.com/ru/app/kpop-idol-choeaedol/id1131995698',
+          playStore: 'https://play.google.com/store/apps/details?id=net.ib.mn'
+        }
+      ],
+      // На будущее: просто раскомментируй этот блок (запятая после choeadol уже стоит)
+      // duckad: [
+      //   {
+      //     name: 'DUCKAD',
+      //     appStore: 'https://apps.apple.com/ru/app/%EB%8D%95%EC%95%A0%EB%93%9C-duckad/id1501653375',
+      //     playStore: 'https://play.google.com/store/apps/details?id=com.gooom.android.fanadvertise'
+      //   }
+      // ]
+    };
+
     const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
     const TZ_STORAGE_KEY = 'support_assistant_tz_v1';
     const MODE_STORAGE_KEY = 'support_assistant_mode_v1';
@@ -3446,6 +3518,58 @@
       });
     }
 
+    function getStoreLinksHtml(app, styles) {
+      const items = APP_STORE_LINKS[app.id];
+      if (!Array.isArray(items) || items.length === 0) return '';
+
+      const isMulti = items.length > 1;
+      const appleIcon = `
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.71-1.15 1.86-1.01 2.96 1.07.08 2.16-.54 2.83-1.34" />
+        </svg>`;
+      const playIcon = `
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3.61 1.814L13.793 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .61-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z" />
+        </svg>`;
+
+      const rowsHtml = items.map(item => `
+        <div class="${isMulti ? 'space-y-1.5' : ''}">
+          ${isMulti ? `<div translate="no" class="notranslate text-[11px] font-bold ${styles.textSub}">${item.name}</div>` : ''}
+          <div class="grid grid-cols-2 gap-2">
+            <a
+              href="${item.appStore}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors ${styles.subtleBtnClass}"
+            >
+              ${appleIcon}
+              <span translate="no" class="notranslate">App Store</span>
+            </a>
+            <a
+              href="${item.playStore}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors ${styles.subtleBtnClass}"
+            >
+              ${playIcon}
+              <span translate="no" class="notranslate">Google Play</span>
+            </a>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <div class="mt-4 pt-3 border-t ${styles.dividerClass}" onclick="event.stopPropagation()">
+          <div class="text-[10px] font-bold uppercase tracking-wider mb-2 ${styles.textSub}">
+            ${isMulti ? 'Скачать приложения' : 'Скачать приложение'}
+          </div>
+          <div class="flex flex-col gap-2.5">
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
     /**
      * Первичная отрисовка карточек и нижних плашек «Все аккаунты»
      */
@@ -3730,6 +3854,8 @@
                       Для РФ нужен <span translate="no" class="notranslate">VPN</span>
                     </div>
                   ` : ''}
+
+                  ${getStoreLinksHtml(app, { dividerClass, textSub, subtleBtnClass })}
                 </div>
               </div>
             </div>
