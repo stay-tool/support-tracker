@@ -1037,6 +1037,7 @@
           current: 0,
           target: 0,
           noTarget: true,
+          noTargetNote: 'Без фиксированной цели — поинты для голосований на премиях',
           daily_min: 50,
           daily_avg: 50,
           hasRoulette: false,
@@ -2852,7 +2853,7 @@
               До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">${tilde}+${formatNum(potential)}</span>
             </div>
             <div class="text-[11px] font-semibold ${mutedClass}">
-              Без фиксированной цели — поинты для голосований на премиях
+              ${app.noTargetNote || 'Без фиксированной цели'}
             </div>
             ${noteHtml}
           </div>
@@ -3326,7 +3327,7 @@
       if (mode === 'add') {
         titleEl.textContent = 'Новый аккаунт';
         goalNote.textContent = app.noTarget
-          ? `Для «${app.name}» создастся отдельный баланс Mple Points без фиксированной цели.`
+          ? `Для «${app.name}» создастся отдельный баланс без фиксированной цели.`
           : `Для «${app.name}» создастся отдельная цель (${formatNum(app.target)}) — она дублируется, а не делится между аккаунтами.`;
         nameInput.value = '';
         saveBtn.textContent = 'Добавить';
