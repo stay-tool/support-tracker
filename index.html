@@ -658,6 +658,7 @@
           id="sync-code-input"
           type="text"
           translate="no"
+          maxlength="14"
           placeholder="XXXX-XXXX-XXXX"
           autocomplete="off"
           autocapitalize="characters"
@@ -2636,7 +2637,25 @@
 
       codeInput.addEventListener('input', (e) => {
         showModalError('');
-        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        const input = e.target;
+        const selStart = input.selectionStart ?? input.value.length;
+
+        // Считаем, сколько букв/цифр было до курсора, чтобы он не прыгал при правке в середине
+        const charsBeforeCursor = input.value
+          .slice(0, selStart)
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '').length;
+
+        // Оставляем только латиницу и цифры (максимум 12 символов) и ставим дефисы каждые 4 символа
+        const raw = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+        const formatted = (raw.match(/.{1,4}/g) || []).join('-');
+
+        input.value = formatted;
+
+        const nextPos = charsBeforeCursor > 0
+          ? charsBeforeCursor + Math.floor((charsBeforeCursor - 1) / 4)
+          : 0;
+        input.setSelectionRange(nextPos, nextPos);
       });
 
       codeInput.addEventListener('keydown', (e) => {
