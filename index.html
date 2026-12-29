@@ -1505,80 +1505,82 @@
      * Логотипы приложений из локальной папки img/ (строго 44x44px для ровного выравнивания)
      */
     function getAppLogoHtml(appId) {
+      const frame = 'w-11 h-11 rounded-[12px] shrink-0 shadow-sm overflow-hidden border-2 border-[#F4F3EF]';
+
       switch (appId) {
         case 'idolchamp':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+            <div class="${frame} bg-white">
               <img src="img/Idol%20Champ.png" alt="Idol Champ" class="w-full h-full object-cover" />
             </div>`;
 
         case 'muniverse':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-[#0A0A0C] shrink-0 shadow-sm overflow-hidden">
+            <div class="${frame} bg-[#0A0A0C]">
               <img src="img/muniverse.png" alt="Muniverse" class="w-full h-full object-cover" />
             </div>`;
 
         case 'mubeat':
           return `
-            <div class="w-11 h-11 rounded-[12px] shrink-0 shadow-sm border border-white/25 overflow-hidden">
+            <div class="${frame}">
               <img src="img/Mubeat.png" alt="Mubeat" class="w-full h-full object-cover" />
             </div>`;
 
         case 'higher':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-[#111114] shrink-0 border border-white/15 shadow-sm overflow-hidden">
+            <div class="${frame} bg-[#111114]">
               <img src="img/Higher.png" alt="Higher" class="w-full h-full object-cover" />
             </div>`;
 
         case 'linc':
           return `
             <div class="w-11 h-11 shrink-0 relative">
-              <div class="w-7 h-7 rounded-[8px] absolute top-0 left-0 shadow-sm border border-white/30 overflow-hidden">
+              <div class="w-7 h-7 rounded-[8px] absolute top-0 left-0 shadow-sm border-2 border-[#F4F3EF] overflow-hidden">
                 <img src="img/LiNC.png" alt="LiNC" class="w-full h-full object-cover" />
               </div>
-              <div class="w-7 h-7 rounded-[8px] bg-white absolute bottom-0 right-0 shadow-md border border-black/10 overflow-hidden">
+              <div class="w-7 h-7 rounded-[8px] bg-white absolute bottom-0 right-0 shadow-md border-2 border-[#F4F3EF] overflow-hidden">
                 <img src="img/tin.png" alt="tin" class="w-full h-full object-cover" />
               </div>
             </div>`;
 
         case 'fancast':
           return `
-            <div class="w-11 h-11 rounded-[12px] shrink-0 shadow-sm border border-white/25 overflow-hidden">
+            <div class="${frame}">
               <img src="img/coogoong.png" alt="Coogoong" class="w-full h-full object-cover" />
             </div>`;
 
         case 'mnet':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-[#141416] shrink-0 shadow-sm border border-white/15 overflow-hidden">
+            <div class="${frame} bg-[#141416]">
               <img src="img/Mnet.png" alt="Mnet+" class="w-full h-full object-cover" />
             </div>`;
 
         case 'choeadol':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+            <div class="${frame} bg-white">
               <img src="img/Choeadol.png" alt="Choeadol" class="w-full h-full object-cover" />
             </div>`;
 
         case 'duckad':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+            <div class="${frame} bg-white">
               <img src="img/Duckad.png" alt="DUCKAD" class="w-full h-full object-cover" />
             </div>`;
 
         case 'kooky':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+            <div class="${frame} bg-white">
               <img src="img/Kooky.png" alt="KOOKY" class="w-full h-full object-cover" />
             </div>`;
 
         case 'idoki':
           return `
-            <div class="w-11 h-11 rounded-[12px] bg-white shrink-0 shadow-sm overflow-hidden">
+            <div class="${frame} bg-white">
               <img src="img/Idoki.png" alt="IDOKI" class="w-full h-full object-cover" />
             </div>`;
 
         default:
-          return `<div class="w-11 h-11 rounded-[12px] bg-white/20 shrink-0"></div>`;
+          return `<div class="${frame} bg-white/20"></div>`;
       }
     }
 
