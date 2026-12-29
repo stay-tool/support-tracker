@@ -1505,7 +1505,7 @@
      * Логотипы приложений из локальной папки img/ (строго 44x44px для ровного выравнивания)
      */
     function getAppLogoHtml(appId) {
-      const frame = 'w-11 h-11 rounded-[12px] shrink-0 shadow-sm overflow-hidden border-2 border-[#F4F3EF]';
+      const frame = 'w-11 h-11 rounded-[12px] shrink-0 overflow-hidden shadow-[0_4px_12px_rgba(0,0,0,0.22)]';
 
       switch (appId) {
         case 'idolchamp':
@@ -1535,10 +1535,10 @@
         case 'linc':
           return `
             <div class="w-11 h-11 shrink-0 relative">
-              <div class="w-7 h-7 rounded-[8px] absolute top-0 left-0 shadow-sm border-2 border-[#F4F3EF] overflow-hidden">
+              <div class="w-7 h-7 rounded-[8px] absolute top-0 left-0 shadow-[0_3px_8px_rgba(0,0,0,0.22)] overflow-hidden">
                 <img src="img/LiNC.png" alt="LiNC" class="w-full h-full object-cover" />
               </div>
-              <div class="w-7 h-7 rounded-[8px] bg-white absolute bottom-0 right-0 shadow-md border-2 border-[#F4F3EF] overflow-hidden">
+              <div class="w-7 h-7 rounded-[8px] bg-white absolute bottom-0 right-0 shadow-[0_4px_10px_rgba(0,0,0,0.26)] overflow-hidden">
                 <img src="img/tin.png" alt="tin" class="w-full h-full object-cover" />
               </div>
             </div>`;
