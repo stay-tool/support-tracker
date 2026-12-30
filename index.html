@@ -998,11 +998,10 @@
           daily_avg: 144,
           hasRoulette: true,
           activities: [
-            { id: 'linc_1', labelKey: 'linc_slot_1', label: 'LiNC: 12 реклам (01:00–13:00 МСК)' },
-            { id: 'linc_2', labelKey: 'linc_slot_2', label: 'LiNC: 12 реклам (13:00–01:00 МСК)' },
+            { id: 'linc_ads', labelKey: 'linc_ads', customCycle: 'linc12h', label: 'LiNC: 12 реклам (2 раза в день, сброс в 01:00 и 13:00 МСК)' },
             { id: 'tin_ads', label: 'tin: 20 реклам (× 6)' }
           ],
-          noteText: 'Голосование на Inkigayo. Хранение: 180 дней. Дополнительно есть миссии (не входят в минимум). Обе отметки LiNC сбрасываются вместе с трекером.',
+          noteText: 'Голосование на Inkigayo. Хранение: 180 дней. Дополнительно есть миссии (не входят в минимум). Отметка LiNC сбрасывается дважды в сутки (в 01:00 и 13:00 МСК), а tin — с основным сбросом дня.',
           vpn: true,
           bg: 'linear-gradient(135deg, #FF1F87 0%, #A932E0 100%)',
           textColor: '#FFFFFF',
@@ -1357,7 +1356,7 @@
     // done[appId] = true, только если ВСЕ активности на ВСЕХ аккаунтах выполнены (совместимость с Code.gs)
     // byAccount[appId][accId] = true, если ВСЕ активности этого аккаунта выполнены
     // activities[appId][accId][actId] = true/false по каждому действию отдельно
-    let dailyState = { cycleKey: '', done: {}, byAccount: {}, activities: {} };
+    let dailyState = { cycleKey: '', lincCycleKey: '', done: {}, byAccount: {}, activities: {} };
     let selectedTimezone = 'auto';
     let forecastMode = 'base';
     let toastTimer = null;
@@ -1782,11 +1781,8 @@
       // В UTC сбросы LiNC идут в 22:00 и 10:00 (01:00 и 13:00 МСК)
       const t1 = formatUtcClockTime(22, 0, tz);
       const t2 = formatUtcClockTime(10, 0, tz);
-      if (act.labelKey === 'linc_slot_1') {
-        return `LiNC: 12 реклам (${t1}–${t2} ${tzLabel})`;
-      }
-      if (act.labelKey === 'linc_slot_2') {
-        return `LiNC: 12 реклам (${t2}–${t1} ${tzLabel})`;
+      if (act.labelKey === 'linc_ads') {
+        return `LiNC: 12 реклам (2 раза в день, сброс в ${t1} и ${t2} ${tzLabel})`;
       }
       if (act.labelKey === 'choeadol_bonus') {
         const tBonus = formatUtcClockTime(11, 0, tz);
@@ -2031,6 +2027,18 @@
     }
 
     /**
+     * Ключ 12-часового цикла для LiNC (сброс в 10:00 и 22:00 UTC = 13:00 и 01:00 МСК)
+     */
+    function getLincCycleKey() {
+      const shifted = new Date(Date.now() - 10 * 60 * 60 * 1000);
+      const y = shifted.getUTCFullYear();
+      const m = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(shifted.getUTCDate()).padStart(2, '0');
+      const half = shifted.getUTCHours() < 12 ? 0 : 1;
+      return `${y}-${m}-${d}-${half}`;
+    }
+
+    /**
      * Дневные отметки по каждой активности внутри каждого аккаунта
      */
     function ensureActivityBucket(appId, accountId) {
@@ -2115,7 +2123,13 @@
     }
 
     function createEmptyDailyState(appsList) {
-      const fresh = { cycleKey: getCycleKey(), done: {}, byAccount: {}, activities: {} };
+      const fresh = {
+        cycleKey: getCycleKey(),
+        lincCycleKey: getLincCycleKey(),
+        done: {},
+        byAccount: {},
+        activities: {}
+      };
       appsList.forEach(app => {
         ensureAppAccounts(app);
         fresh.done[app.id] = false;
@@ -2134,8 +2148,12 @@
 
     function normalizeDailyStateForApps(rawDaily, appsList) {
       const currentCycleKey = getCycleKey();
+      const currentLincCycleKey = getLincCycleKey();
       const next = createEmptyDailyState(appsList);
-      if (!rawDaily || rawDaily.cycleKey !== currentCycleKey) {
+
+      const sameMainCycle = Boolean(rawDaily && rawDaily.cycleKey === currentCycleKey);
+      const sameLincCycle = Boolean(rawDaily && rawDaily.lincCycleKey === currentLincCycleKey);
+      if (!rawDaily || (!sameMainCycle && !sameLincCycle)) {
         return next;
       }
 
@@ -2158,10 +2176,17 @@
             : (!appRawAcc && typeof rawDone[app.id] === 'boolean' ? rawDone[app.id] : false);
 
           (app.activities || []).forEach(act => {
+            const isLinc12h = act.customCycle === 'linc12h';
+            const cycleMatches = isLinc12h ? sameLincCycle : sameMainCycle;
+            if (!cycleMatches) {
+              next.activities[app.id][acc.id][act.id] = false;
+              return;
+            }
+
             if (accActs && typeof accActs[act.id] === 'boolean') {
               next.activities[app.id][acc.id][act.id] = accActs[act.id];
-            } else {
-              // Миграция старых общих галочек на все активности аккаунта
+            } else if (!isLinc12h) {
+              // Миграция старых общих галочек на обычные активности аккаунта
               next.activities[app.id][acc.id][act.id] = Boolean(legacyAccDone);
             }
           });
@@ -2177,14 +2202,30 @@
       return next;
     }
 
+    function refreshDailyCyclesIfNeeded() {
+      const currentCycleKey = getCycleKey();
+      const currentLincCycleKey = getLincCycleKey();
+      if (dailyState.cycleKey === currentCycleKey && dailyState.lincCycleKey === currentLincCycleKey) {
+        return false;
+      }
+      dailyState = normalizeDailyStateForApps(dailyState, appsData);
+      saveDailyState();
+      return true;
+    }
+
     function loadDailyState() {
       const currentCycleKey = getCycleKey();
+      const currentLincCycleKey = getLincCycleKey();
       try {
         const saved = localStorage.getItem(DAILY_STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && parsed.cycleKey === currentCycleKey) {
-            return normalizeDailyStateForApps(parsed, appsData);
+          if (parsed && (parsed.cycleKey === currentCycleKey || parsed.lincCycleKey === currentLincCycleKey)) {
+            const normalized = normalizeDailyStateForApps(parsed, appsData);
+            if (parsed.cycleKey !== currentCycleKey || parsed.lincCycleKey !== currentLincCycleKey) {
+              saveDailyState(normalized);
+            }
+            return normalized;
           }
         }
       } catch (e) {
@@ -2495,7 +2536,8 @@
       }
 
       const currentCycleKey = getCycleKey();
-      if (data.daily && data.daily.cycleKey === currentCycleKey) {
+      const currentLincCycleKey = getLincCycleKey();
+      if (data.daily && (data.daily.cycleKey === currentCycleKey || data.daily.lincCycleKey === currentLincCycleKey)) {
         dailyState = normalizeDailyStateForApps(data.daily, appsData);
         saveDailyState();
         changed = true;
@@ -3148,10 +3190,7 @@
 
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const currentCycleKey = getCycleKey();
-          if (dailyState.cycleKey !== currentCycleKey) {
-            dailyState = createEmptyDailyState(appsData);
-          }
+          refreshDailyCyclesIfNeeded();
           const curAcc = getActiveAccount(app);
           const prevStatus = getAccountDailyState(app, curAcc.id);
           const nextVal = !isActivityDone(app.id, curAcc.id, act.id);
@@ -4078,10 +4117,7 @@
           updateDailyToggleUI(slot, app);
           dailyBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const currentCycleKey = getCycleKey();
-            if (dailyState.cycleKey !== currentCycleKey) {
-              dailyState = createEmptyDailyState(appsData);
-            }
+            refreshDailyCyclesIfNeeded();
 
             const curAcc = getActiveAccount(app);
             const curState = getAccountDailyState(app, curAcc.id);
@@ -4297,12 +4333,7 @@
         }
       }
 
-      const currentCycleKey = getCycleKey();
-      const cycleChanged = dailyState.cycleKey !== currentCycleKey;
-      if (cycleChanged) {
-        dailyState = createEmptyDailyState(appsData);
-        saveDailyState();
-      }
+      const cycleChanged = refreshDailyCyclesIfNeeded();
 
       if (cycleChanged || forceTzRefresh) {
         appsData.forEach(app => {
