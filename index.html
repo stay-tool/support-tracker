@@ -1782,7 +1782,9 @@
       const t1 = formatUtcClockTime(22, 0, tz);
       const t2 = formatUtcClockTime(10, 0, tz);
       if (act.labelKey === 'linc_ads') {
-        return `LiNC: 12 реклам (2 раза в день, сброс в ${t1} и ${t2} ${tzLabel})`;
+        const isFirstWindow = new Date(Date.now() - 10 * 60 * 60 * 1000).getUTCHours() >= 12;
+        const windowStr = isFirstWindow ? `${t1}–${t2}` : `${t2}–${t1}`;
+        return `LiNC: 12 реклам (${windowStr} ${tzLabel})`;
       }
       if (act.labelKey === 'choeadol_bonus') {
         const tBonus = formatUtcClockTime(11, 0, tz);
