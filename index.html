@@ -4893,10 +4893,20 @@
       const isUniqueDay = flags.lastVisitDay !== today;
       const src = detectTrafficSource();
 
+      let userType = '';
+      if (isUniqueDay) {
+        if (!flags.firstVisitDay) {
+          flags.firstVisitDay = today;
+          userType = 'new';
+        } else if (flags.firstVisitDay !== today) {
+          userType = flags.everEngaged ? 'ret_active' : 'ret_passive';
+        }
+      }
+
       flags.lastVisitDay = today;
       writeStatFlags(flags);
 
-      sendStatEvent('visit', { isUniqueDay, src });
+      sendStatEvent('visit', { isUniqueDay, src, userType });
     }
 
     function trackEngageOnce() {
@@ -4904,10 +4914,15 @@
       const flags = readStatFlags();
       if (flags.lastEngageDay === today) return;
 
+      const isRepeatEngage = Boolean(flags.firstEngageDay && flags.firstEngageDay !== today);
+      if (!flags.firstEngageDay) {
+        flags.firstEngageDay = today;
+      }
+      flags.everEngaged = true;
       flags.lastEngageDay = today;
       writeStatFlags(flags);
 
-      sendStatEvent('engage');
+      sendStatEvent('engage', { isRepeatEngage });
     }
     
     /**
