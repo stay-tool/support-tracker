@@ -2670,6 +2670,9 @@
         return { ok: false, error: 'busy' };
       }
 
+      const seqAtStart = localEditSeq;
+      isPulling = true;
+
       isPulling = true;
       syncStatus = 'syncing';
       syncErrorText = '';
@@ -2703,6 +2706,15 @@
             return { ok: false, error: 'not_found' };
           }
           throw new Error((data && data.error) || 'load_failed');
+        }
+
+        // Если пользователь успел нажать галочку или изменить баланс, пока шёл запрос — не затираем
+        if (!isConnectFlow && (localEditSeq !== seqAtStart || syncState.dirty)) {
+          lastPullMs = Date.now();
+          if (!isPushing && !syncPushTimer) {
+            pushToCloud({ silent: true });
+          }
+          return { ok: true, skippedOverwrite: true };
         }
 
         const isNewCode = syncState.id !== targetCode;
