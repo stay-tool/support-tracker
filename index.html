@@ -160,6 +160,35 @@
       transition: transform 0.2s ease;
     }
 
+    /* Раскрывающаяся подсказка под чекбоксом активности */
+    .act-hint-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.18s ease,
+        margin-top 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .act-item-wrap.hint-open .act-hint-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      margin-top: 4px;
+    }
+
+    .act-hint-inner {
+      overflow: hidden;
+    }
+
+    .act-hint-chevron {
+      transition: transform 0.2s ease;
+    }
+
+    .act-item-wrap.hint-open .act-hint-chevron {
+      transform: rotate(180deg);
+    }
+
     /* Пассивная плашка «Все аккаунты сегодня» под открытой карточкой */
     .all-accounts-bar-wrap {
       display: grid;
@@ -1367,6 +1396,9 @@
 
     // Состояние модалки аккаунтов
     let accountModalState = { mode: 'add', appId: '', accountId: '' };
+
+    // Открытые подсказки у чекбоксов активностей (ключи вида "appId:actId")
+    const openActivityHints = new Set();
 
     // Состояние облачной синхронизации
     let syncState = { id: '', updatedAt: '', dirty: false };
@@ -3169,17 +3201,31 @@
       const rowBg = app.darkText
         ? 'bg-black/[0.06] hover:bg-black/[0.11]'
         : 'bg-white/[0.12] hover:bg-white/[0.19]';
+      const hintBg = app.darkText
+        ? 'bg-black/[0.05]'
+        : 'bg-white/[0.10]';
       const textMain = app.darkText ? 'text-[#111214]' : 'text-white';
       const textMuted = app.darkText ? 'text-black/60' : 'text-white/70';
 
       listEl.innerHTML = '';
       (app.activities || []).forEach(act => {
         const done = isActivityDone(app.id, active.id, act.id);
+        const hintText = String(act.hint || '').trim();
+        const hintKey = `${app.id}:${act.id}`;
+        const isHintOpen = Boolean(hintText && openActivityHints.has(hintKey));
+
+        const wrap = document.createElement('div');
+        wrap.className = `act-item-wrap flex flex-col${isHintOpen ? ' hint-open' : ''}`;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-stretch gap-1.5';
+
+        // Основная кнопка-чекбокс
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.setAttribute('role', 'checkbox');
         btn.setAttribute('aria-checked', done ? 'true' : 'false');
-        btn.className = `w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors ${rowBg}`;
+        btn.className = `flex-1 min-w-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-left transition-colors ${rowBg}`;
 
         const box = document.createElement('span');
         box.className = 'w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center shrink-0 transition-colors';
@@ -3239,7 +3285,60 @@
           }
         });
 
-        listEl.appendChild(btn);
+        row.appendChild(btn);
+
+        // Отдельная незаметная кнопка-стрелочка справа (появляется, только если заполнен hint)
+        if (hintText) {
+          const hintBtn = document.createElement('button');
+          hintBtn.type = 'button';
+          hintBtn.setAttribute('aria-expanded', isHintOpen ? 'true' : 'false');
+          hintBtn.setAttribute('aria-label', 'Подробнее об активности');
+          hintBtn.className = `w-9 shrink-0 rounded-xl flex items-center justify-center transition-colors ${rowBg} ${textMuted}`;
+
+          const chev = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          chev.setAttribute('viewBox', '0 0 24 24');
+          chev.setAttribute('fill', 'none');
+          chev.setAttribute('stroke', 'currentColor');
+          chev.setAttribute('stroke-width', '2.3');
+          chev.setAttribute('stroke-linecap', 'round');
+          chev.setAttribute('stroke-linejoin', 'round');
+          chev.classList.add('act-hint-chevron', 'w-3.5', 'h-3.5');
+          const chevPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          chevPath.setAttribute('d', 'M6 9l6 6 6-6');
+          chev.appendChild(chevPath);
+          hintBtn.appendChild(chev);
+
+          hintBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nowOpen = wrap.classList.toggle('hint-open');
+            hintBtn.setAttribute('aria-expanded', nowOpen ? 'true' : 'false');
+            if (nowOpen) openActivityHints.add(hintKey);
+            else openActivityHints.delete(hintKey);
+          });
+
+          row.appendChild(hintBtn);
+        }
+
+        wrap.appendChild(row);
+
+        // Выпадающий блок с текстом подсказки
+        if (hintText) {
+          const panel = document.createElement('div');
+          panel.className = 'act-hint-panel';
+
+          const inner = document.createElement('div');
+          inner.className = 'act-hint-inner';
+
+          const body = document.createElement('div');
+          body.className = `px-3 py-2 rounded-xl text-[11px] font-medium leading-relaxed whitespace-pre-line ${hintBg} ${textMuted}`;
+          body.textContent = typografText(hintText);
+
+          inner.appendChild(body);
+          panel.appendChild(inner);
+          wrap.appendChild(panel);
+        }
+
+        listEl.appendChild(wrap);
       });
     }
 
@@ -4959,6 +5058,7 @@
             if (!parseSheetBool(row.active, true)) return;
 
             const item = { id: actId, label: row.label || '' };
+            if (row.hint) item.hint = row.hint;
             if (row.label_key) item.labelKey = row.label_key;
             if (item.id === 'linc_ads' || item.labelKey === 'linc_ads') {
               item.customCycle = 'linc12h';
