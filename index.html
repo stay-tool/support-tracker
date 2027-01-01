@@ -189,6 +189,21 @@
       transform: rotate(180deg);
     }
 
+    /* Встроенные иконки валют внутри текста */
+    .currency-icon {
+      display: inline-block;
+      width: 1.15em;
+      height: 1.15em;
+      margin: 0 0.08em;
+      vertical-align: -0.2em;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .line-through .currency-icon {
+      opacity: 0.6;
+    }
+
     /* Пассивная плашка «Все аккаунты сегодня» под открытой карточкой */
     .all-accounts-bar-wrap {
       display: grid;
@@ -1274,6 +1289,22 @@
         }
       ]
     };
+
+    const CURRENCY_ICONS = {
+      ruby: { src: 'img/icons/ruby.svg', alt: 'Ruby' }
+      // Новые иконки добавляй сюда по такому же шаблону:
+      // blue_heart: { src: 'img/icons/blue_heart.svg', alt: 'Blue Heart' },
+    };
+
+    function renderInlineIcons(text) {
+      const safe = escapeHtml(typografText(String(text || '')));
+      return safe.replace(/\{\{([a-z0-9_-]+)\}\}/gi, (match, rawKey) => {
+        const key = rawKey.toLowerCase();
+        const icon = CURRENCY_ICONS[key];
+        if (!icon) return match;
+        return `<img src="${icon.src}" alt="${escapeHtml(icon.alt || key)}" class="currency-icon notranslate" translate="no" />`;
+      });
+    }
 
     const DAILY_STORAGE_KEY = 'support_assistant_daily_v1';
     const TZ_STORAGE_KEY = 'support_assistant_tz_v1';
@@ -3254,7 +3285,7 @@
 
         const label = document.createElement('span');
         label.className = `text-xs font-semibold leading-snug ${done ? `${textMuted} line-through` : textMain}`;
-        label.textContent = typografText(getActivityDisplayLabel(act, tz));
+        label.innerHTML = renderInlineIcons(getActivityDisplayLabel(act, tz));
 
         btn.appendChild(box);
         btn.appendChild(label);
@@ -3331,7 +3362,7 @@
 
           const body = document.createElement('div');
           body.className = `px-3 py-2 rounded-xl text-[11px] font-medium leading-relaxed whitespace-pre-line ${hintBg} ${textMuted}`;
-          body.textContent = typografText(hintText);
+          body.innerHTML = renderInlineIcons(hintText);
 
           inner.appendChild(body);
           panel.appendChild(inner);
@@ -4118,7 +4149,7 @@
                   <!-- Памятка о хранении и дополнительных активностях -->
                   ${(app.noteText || app.id === 'mnet') ? `
                     <div class="mt-4 pt-3 border-t ${dividerClass} text-[11px] leading-relaxed space-y-1.5 ${textSub}">
-                      ${app.noteText ? `<p>${app.noteText}</p>` : ''}
+                      ${app.noteText ? `<p>${renderInlineIcons(app.noteText)}</p>` : ''}
                       ${app.id === 'mnet' ? `<p id="mnet-schedule" class="font-medium ${textMain}">${getMnetScheduleHtml(tz)}</p>` : ''}
                     </div>
                   ` : ''}
@@ -4839,10 +4870,18 @@
     }
 
     function formatNotranslateHtml(text) {
-      const escaped = escapeHtml(text);
-      return escaped.replace(/[A-Za-z][A-Za-z0-9+.\-]*(?:\s+[A-Za-z][A-Za-z0-9+.\-]*)*/g, (m) => {
-        return `<span translate="no" class="notranslate">${m}</span>`;
-      });
+      return String(text || '')
+        .split(/(\{\{[a-z0-9_-]+\}\})/gi)
+        .map(part => {
+          if (/^\{\{[a-z0-9_-]+\}\}$/i.test(part)) {
+            return renderInlineIcons(part);
+          }
+          const escaped = escapeHtml(part);
+          return escaped.replace(/[A-Za-z][A-Za-z0-9+.\-]*(?:\s+[A-Za-z][A-Za-z0-9+.\-]*)*/g, (m) => {
+            return `<span translate="no" class="notranslate">${m}</span>`;
+          });
+        })
+        .join('');
     }
 
     function parseSheetBool(val, fallback = false) {
