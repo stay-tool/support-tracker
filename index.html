@@ -1059,8 +1059,8 @@
           badgeText: '#141416'
         },
         {
-          id: 'choeadol',
-          name: 'Choeadol',
+          id: 'choeaedol',
+          name: 'Choeaedol',
           subtitleHtml: '<span translate="no" class="notranslate">Ever Hearts + Daily Hearts</span>',
           primaryLabelHtml: '<span translate="no" class="notranslate">Ever Hearts</span> (вечные)',
           secondaryLabelHtml: '<span translate="no" class="notranslate">Daily Hearts</span> (ежедневные)',
@@ -1075,12 +1075,13 @@
           activities: [
             { id: 'friends', label: 'Отправка 3 сердечек друзьям' },
             { id: 'checkin', label: 'Ежедневная отметка' },
-            { id: 'bonus_time', labelKey: 'choeadol_bonus', label: 'Награда Бонусного времени (с 14:00 МСК)' },
-            { id: 'missions', label: 'Ежедневные миссии (Temu, AliExpress, Choeadol Celeb)' },
+            { id: 'bonus_time', labelKey: 'choeaedol_bonus', label: 'Награда Бонусного времени (с 14:00 МСК)' },
+            { id: 'missions', label: 'Ежедневные миссии (Temu, AliExpress, Choeaedol Celeb)' },
             { id: 'ads', label: 'Просмотр реклам (4 раза в 15 мин)' },
-            { id: 'drain_daily', labelKey: 'choeadol_drain', label: 'Слив ежедневных сердечек до 17:30 МСК' }
+            { id: 'heart_box', label: 'Коробки-сердечки (посты в сообществе)' },
+            { id: 'drain_daily', labelKey: 'choeaedol_drain', label: 'Слив ежедневных сердечек до 17:30 МСК' }
           ],
-          noteText: 'Без фиксированной цели. Daily Hearts сгорают при сбросе дня — их нужно успеть слить заранее. Есть случайные награды; VPN может понадобиться для запуска рекламы.',
+          noteText: 'Без фиксированной цели. Daily Hearts сгорают при сбросе дня — их нужно успеть слить заранее. В постах сообщества случайными сериями выпадают коробки-сердечки (обычно по 7–20, редко 100+ и праздничные бонусы). Есть случайные награды; VPN может понадобиться для запуска рекламы.',
           vpn: true,
           bg: '#EA3A3D',
           textColor: '#FFFFFF',
@@ -1215,9 +1216,9 @@
           playStore: 'https://play.google.com/store/apps/details?id=world.mnetplus'
         }
       ],
-      choeadol: [
+      choeaedol: [
         {
-          name: 'Choeadol',
+          name: 'Choeaedol',
           appStore: 'https://apps.apple.com/ru/app/kpop-idol-choeaedol/id1131995698',
           playStore: 'https://play.google.com/store/apps/details?id=net.ib.mn'
         }
@@ -1556,10 +1557,10 @@
               <img src="img/Mnet.png" alt="Mnet+" class="w-full h-full object-cover" />
             </div>`;
 
-        case 'choeadol':
+        case 'choeaedol':
           return `
             <div class="${frame} bg-white">
-              <img src="img/Choeadol.png" alt="Choeadol" class="w-full h-full object-cover" />
+              <img src="img/Choeaedol.png" alt="Choeaedol" class="w-full h-full object-cover" />
             </div>`;
 
         case 'duckad':
@@ -1788,11 +1789,11 @@
         const windowStr = isFirstWindow ? `${t1}–${t2}` : `${t2}–${t1}`;
         return `LiNC: 12 реклам (${windowStr} ${tzLabel})`;
       }
-      if (act.labelKey === 'choeadol_bonus') {
+      if (act.labelKey === 'choeaedol_bonus' || act.labelKey === 'choeadol_bonus') {
         const tBonus = formatUtcClockTime(11, 0, tz);
         return `Награда Бонусного времени (с ${tBonus} ${tzLabel})`;
       }
-      if (act.labelKey === 'choeadol_drain') {
+      if (act.labelKey === 'choeaedol_drain' || act.labelKey === 'choeadol_drain') {
         const tDrain = formatUtcClockTime(14, 30, tz);
         return `Слив ежедневных сердечек до ${tDrain} ${tzLabel}`;
       }
@@ -2168,8 +2169,13 @@
 
       appsList.forEach(app => {
         ensureAppAccounts(app);
-        const appRawAcc = (rawByAcc[app.id] && typeof rawByAcc[app.id] === 'object') ? rawByAcc[app.id] : null;
-        const appRawActs = (rawActs[app.id] && typeof rawActs[app.id] === 'object') ? rawActs[app.id] : null;
+        const legacyId = app.id === 'choeaedol' ? 'choeadol' : '';
+        const appRawAcc = (rawByAcc[app.id] && typeof rawByAcc[app.id] === 'object')
+          ? rawByAcc[app.id]
+          : (legacyId && rawByAcc[legacyId] && typeof rawByAcc[legacyId] === 'object' ? rawByAcc[legacyId] : null);
+        const appRawActs = (rawActs[app.id] && typeof rawActs[app.id] === 'object')
+          ? rawActs[app.id]
+          : (legacyId && rawActs[legacyId] && typeof rawActs[legacyId] === 'object' ? rawActs[legacyId] : null);
 
         app.accounts.forEach(acc => {
           const accActs = (appRawActs && appRawActs[acc.id] && typeof appRawActs[acc.id] === 'object')
@@ -2302,7 +2308,9 @@
       }
 
       return defaults.map(defApp => {
-        const found = parsed ? parsed.find(p => p.id === defApp.id) : null;
+        const found = parsed
+          ? (parsed.find(p => p.id === defApp.id) || (defApp.id === 'choeaedol' ? parsed.find(p => p.id === 'choeadol') : null))
+          : null;
         if (found && Array.isArray(found.accounts) && found.accounts.length > 0) {
           defApp.accounts = sanitizeAccounts(found.accounts, defApp);
           defApp.activeAccountId = (found.activeAccountId && defApp.accounts.some(a => a.id === found.activeAccountId))
@@ -2503,7 +2511,8 @@
 
       if (Array.isArray(data.balances) && data.balances.length > 0) {
         appsData.forEach(app => {
-          const found = data.balances.find(b => b.id === app.id);
+          const found = data.balances.find(b => b.id === app.id)
+            || (app.id === 'choeaedol' ? data.balances.find(b => b.id === 'choeadol') : null);
           if (!found) return;
 
           const prevActiveId = app.activeAccountId;
@@ -4843,7 +4852,7 @@
             avg_linc: 'linc',
             avg_coogoong: 'fancast',
             avg_mnet: 'mnet',
-            avg_choeadol: 'choeadol',
+            avg_choeaedol: 'choeaedol',
             avg_duckad: 'duckad',
             avg_kooky: 'kooky',
             avg_idoki: 'idoki'
@@ -4866,7 +4875,7 @@
           const orderMap = new Map();
 
           cardRows.forEach((row, idx) => {
-            const appId = row.app_id;
+            const appId = row.app_id === 'choeadol' ? 'choeaedol' : row.app_id;
             if (!appId) return;
             orderMap.set(appId, idx);
 
@@ -4943,7 +4952,7 @@
           const grouped = {};
 
           actRows.forEach(row => {
-            const appId = row.app_id;
+            const appId = row.app_id === 'choeadol' ? 'choeaedol' : row.app_id;
             const actId = row.activity_id;
             if (!appId || !actId) return;
             if (!grouped[appId]) grouped[appId] = [];
