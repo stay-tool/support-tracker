@@ -1325,8 +1325,75 @@
       idoki_heart:  { src: 'img/icons/idoki_heart.svg', alt: 'Сердечки IDOKI' }
     };
 
+    const SHORT_WD_MAP = { вс: 0, пн: 1, вт: 2, ср: 3, чт: 4, пт: 5, сб: 6 };
+
+    function convertTimeToken(tokenStr, baseOffsetHrs, tz, fallbackWd = null, fallbackHour = null) {
+      const m = String(tokenStr || '').trim().match(/^(~)?\s*(?:(вс|пн|вт|ср|чт|пт|сб)[\s\u00A0]+)?(\d{1,2}):(\d{2})$/i);
+      if (!m) return null;
+      const tilde = m[1] || '';
+      const rawWd = m[2] ? m[2].toLowerCase() : null;
+      const hour = parseInt(m[3], 10);
+      const min = parseInt(m[4], 10);
+
+      const baseNow = new Date(Date.now() + baseOffsetHrs * 3600000);
+      let dayNum = rawWd !== null ? SHORT_WD_MAP[rawWd] : fallbackWd;
+
+      if (dayNum !== null) {
+        let diffDays = (dayNum - baseNow.getUTCDay() + 7) % 7;
+        if (rawWd === null && fallbackHour !== null && hour < fallbackHour) {
+          diffDays += 1;
+        }
+        const utcMs = Date.UTC(
+          baseNow.getUTCFullYear(), baseNow.getUTCMonth(), baseNow.getUTCDate() + diffDays,
+          hour - baseOffsetHrs, min
+        );
+        try {
+          const parts = new Intl.DateTimeFormat('ru-RU', {
+            timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+          }).formatToParts(new Date(utcMs));
+          const wd = (parts.find(p => p.type === 'weekday')?.value || '').replace('.', '').toLowerCase();
+          let hr = parts.find(p => p.type === 'hour')?.value || '00';
+          const mn = parts.find(p => p.type === 'minute')?.value || '00';
+          if (hr === '24') hr = '00';
+          return { wd, time: `${tilde}${hr}:${mn}`, rawWd: dayNum, hour };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      const utcMs = Date.UTC(
+        baseNow.getUTCFullYear(), baseNow.getUTCMonth(), baseNow.getUTCDate(),
+        hour - baseOffsetHrs, min
+      );
+      return { wd: '', time: `${tilde}${formatTimeInZone(utcMs, tz)}`, rawWd: null, hour };
+    }
+
+    function replaceTimeShortcodes(htmlStr, tz = getActiveTimezone()) {
+      const tzHtml = formatTzLabelHtml(getTimezoneShortLabel(tz));
+      return htmlStr.replace(/\{\{(msk|kst):([^}]+)\}\}/gi, (match, zone, expr) => {
+        const baseOffset = zone.toLowerCase() === 'kst' ? 9 : 3;
+        const parts = expr.split(/[\s\u00A0]*[–-][\s\u00A0]*/);
+
+        if (parts.length === 2) {
+          const s = convertTimeToken(parts[0], baseOffset, tz);
+          if (!s) return match;
+          const e = convertTimeToken(parts[1], baseOffset, tz, s.rawWd, s.hour);
+          if (!e) return match;
+          const startStr = s.wd ? `${s.wd}\u00A0${s.time}` : s.time;
+          const endStr = (e.wd && e.wd !== s.wd) ? `${e.wd}\u00A0${e.time}` : e.time;
+          return `${startStr}\u00A0–\u00A0${endStr}\u00A0${tzHtml}`;
+        }
+
+        const single = convertTimeToken(expr, baseOffset, tz);
+        if (!single) return match;
+        const str = single.wd ? `${single.wd}\u00A0${single.time}` : single.time;
+        return `${str}\u00A0${tzHtml}`;
+      });
+    }
+
     function renderInlineIcons(text) {
-      const safe = escapeHtml(typografText(String(text || '')));
+      let safe = escapeHtml(typografText(String(text || '')));
+      safe = replaceTimeShortcodes(safe);
       return safe.replace(/\{\{([a-z0-9_-]+)\}\}/gi, (match, rawKey) => {
         const key = rawKey.toLowerCase();
         const icon = CURRENCY_ICONS[key];
@@ -2700,7 +2767,8 @@
         action: 'save',
         sync: syncState.id,
         balances: getMinimalBalances(),
-        daily: dailyState
+        daily: dailyState,
+        timezone: getActiveTimezone()
       };
 
       try {
@@ -4176,10 +4244,9 @@
                   </div>
 
                   <!-- Памятка о хранении и дополнительных активностях -->
-                  ${(app.noteText || app.id === 'mnet') ? `
-                    <div class="mt-4 pt-3 border-t ${dividerClass} text-[11px] leading-relaxed space-y-1.5 ${textSub}">
-                      ${app.noteText ? `<p>${renderInlineIcons(app.noteText)}</p>` : ''}
-                      ${app.id === 'mnet' ? `<p id="mnet-schedule" class="font-medium ${textMain}">${getMnetScheduleHtml(tz)}</p>` : ''}
+                  ${app.noteText ? `
+                    <div class="mt-4 pt-3 border-t ${dividerClass} text-[11px] leading-relaxed space-y-1.5 whitespace-pre-line ${textSub}">
+                      <p class="js-note-text">${renderInlineIcons(app.noteText)}</p>
                     </div>
                   ` : ''}
 
@@ -4509,15 +4576,6 @@
         document.getElementById('cycles-count').textContent = cyclesStr;
       }
 
-      const mnetEl = document.getElementById('mnet-schedule');
-      if (mnetEl) {
-        const mnetHtml = getMnetScheduleHtml(tz);
-        if (forceTzRefresh || lastRendered.mnetSchedule !== mnetHtml) {
-          lastRendered.mnetSchedule = mnetHtml;
-          mnetEl.innerHTML = mnetHtml;
-        }
-      }
-
       const cycleChanged = refreshDailyCyclesIfNeeded();
 
       if (cycleChanged || forceTzRefresh) {
@@ -4527,6 +4585,10 @@
             updateActivitiesUI(slot, app);
             updateDailyToggleUI(slot, app);
             updateAccountDropdownTrigger(slot, app);
+            if (forceTzRefresh && app.noteText) {
+              const noteEl = slot.querySelector('.js-note-text');
+              if (noteEl) noteEl.innerHTML = renderInlineIcons(app.noteText);
+            }
           }
         });
       }
@@ -4616,6 +4678,7 @@
           selectedTimezone = item.tz;
           saveTimezonePref(item.tz);
           updateHeaderTimer(true);
+          markLocalDirtyAndSchedulePush();
           document.getElementById('tz-modal').classList.remove('open');
         });
 
@@ -4653,6 +4716,7 @@
           selectedTimezone = btn.dataset.tz;
           saveTimezonePref(selectedTimezone);
           updateHeaderTimer(true);
+          markLocalDirtyAndSchedulePush();
           closeModal();
         });
       });
@@ -5057,6 +5121,8 @@
             const dailyAvg = row.daily_avg !== '' ? parseNum(row.daily_avg) : liveApp.daily_avg;
             const hasRoulette = parseSheetBool(row.has_roulette, Boolean(liveApp.hasRoulette));
             const vpn = parseSheetBool(row.vpn, Boolean(liveApp.vpn));
+            const hasConv = row.conversion_rate !== undefined && row.conversion_rate !== '';
+            const convRate = hasConv ? parseNum(row.conversion_rate) : liveApp.conversion_rate;
 
             [liveApp, cfgApp].filter(Boolean).forEach(targetApp => {
               targetApp.hidden = !isActive;
@@ -5066,6 +5132,7 @@
               if (row.secondary_label) {
                 targetApp.secondaryLabelHtml = formatNotranslateHtml(row.secondary_label);
               }
+              if (hasConv) targetApp.conversion_rate = convRate;
               targetApp.noTarget = noTarget;
               targetApp.noTargetNote = row.no_target_note || '';
               targetApp.target = targetVal;
