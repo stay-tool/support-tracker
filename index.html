@@ -2676,7 +2676,6 @@
       const seqAtStart = localEditSeq;
       isPulling = true;
 
-      isPulling = true;
       syncStatus = 'syncing';
       syncErrorText = '';
       updateSyncUI();
@@ -3215,6 +3214,7 @@
           recomputeAppDoneFlags(app);
           saveDailyState();
           markLocalDirtyAndSchedulePush();
+          trackEngageOnce();
 
           updateActivitiesUI(slot, app);
           updateDailyToggleUI(slot, app);
