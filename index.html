@@ -3253,6 +3253,9 @@
       if (app.noTarget) {
         return `
           <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider mb-1 ${mutedClass}">
+              Прогноз сбора
+            </div>
             <div class="text-xs font-medium ${mutedClass}">
               До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">${tilde}+${formatNum(potential)}</span>
             </div>
@@ -3280,6 +3283,9 @@
 
       return `
         <div class="mt-4 pt-3 border-t ${dividerClass} flex flex-col gap-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider mb-1 ${mutedClass}">
+            Прогноз выполнения цели
+          </div>
           <div class="text-xs font-medium ${mutedClass}">
             До ${shortDate} можно собрать: <span class="font-bold ${strongClass}">${tilde}+${formatNum(potential)}</span>
           </div>
@@ -3289,7 +3295,6 @@
           ${noteHtml}
         </div>
       `;
-    }
 
     /**
      * Обновление вида квадратной ячейки (пусто / прочерк / галочка)
@@ -4027,7 +4032,7 @@
 
       return `
         <div class="mt-4 pt-3 border-t ${styles.dividerClass}" onclick="event.stopPropagation()">
-          <div class="text-[10px] font-bold uppercase tracking-wider mb-2 ${styles.textSub}">
+          <div class="text-[11px] font-bold uppercase tracking-wider mb-2 ${styles.textSub}">
             ${isMulti ? 'Скачать приложения' : 'Скачать приложение'}
           </div>
           <div class="flex flex-col gap-2.5">
@@ -4106,6 +4111,9 @@
         const subtleBtnClass = app.darkText
           ? 'bg-black/[0.08] hover:bg-black/[0.14] text-[#111214]'
           : 'bg-white/15 hover:bg-white/25 text-white';
+        const outlineBtnClass = app.darkText
+          ? 'border-[1.5px] border-black/45 hover:bg-black/[0.06] text-[#111214]'
+          : 'border-[1.5px] border-white/60 hover:bg-white/10 text-white';
 
         const slot = document.createElement('div');
         slot.className = `card-slot ${isExpanded ? 'expanded' : ''} ${isMulti ? 'has-multi-accounts' : ''}`;
@@ -4331,22 +4339,25 @@
 
                   <!-- Памятка о хранении и дополнительных активностях -->
                   ${app.noteText ? `
-                    <div class="mt-4 pt-3 border-t ${dividerClass} text-[11px] leading-relaxed space-y-1.5 ${textSub}">
+                    <div class="mt-4 pt-3 border-t ${dividerClass} text-[11px] leading-relaxed ${textSub}">
+                      <div class="text-[11px] font-bold uppercase tracking-wider mb-1.5 ${textSub}">
+                        Памятка
+                      </div>
                       <p class="js-note-text whitespace-pre-line">${renderInlineIcons(app.noteText)}</p>
                     </div>
                   ` : ''}
 
                   <!-- Действия для режима с 1 аккаунтом -->
-                  <div class="js-single-account-actions ${isMulti ? 'hidden' : ''} mt-3.5 flex items-center justify-between gap-2" onclick="event.stopPropagation()">
+                  <div class="js-single-account-actions ${isMulti ? 'hidden' : ''} mt-3.5 flex items-center flex-wrap gap-2" onclick="event.stopPropagation()">
                     <button
                       type="button"
-                      class="js-add-account-single-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors ${subtleBtnClass}"
+                      class="js-add-account-single-btn px-3 py-1.5 rounded-xl border-[1.5px] border-transparent text-[11px] font-bold transition-colors ${subtleBtnClass}"
                     >
                       + Добавить аккаунт
                     </button>
                     <button
                       type="button"
-                      class="js-rename-account-single-btn text-[11px] font-semibold ${textSub} hover:opacity-100 transition-opacity py-1"
+                      class="js-rename-account-single-btn px-3 py-1.5 rounded-xl text-[11px] font-bold transition-colors ${outlineBtnClass}"
                     >
                       Переименовать
                     </button>
