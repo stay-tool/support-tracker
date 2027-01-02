@@ -3380,9 +3380,6 @@
       const rowBg = app.darkText
         ? 'bg-black/[0.06] hover:bg-black/[0.11]'
         : 'bg-white/[0.12] hover:bg-white/[0.19]';
-      const hintBg = app.darkText
-        ? 'bg-black/[0.05]'
-        : 'bg-white/[0.10]';
       const textMain = app.darkText ? 'text-[#111214]' : 'text-white';
       const textMuted = app.darkText ? 'text-black/60' : 'text-white/70';
 
@@ -3509,7 +3506,7 @@
           inner.className = 'act-hint-inner';
 
           const body = document.createElement('div');
-          body.className = `px-3 py-2 rounded-xl text-[11px] font-medium leading-relaxed whitespace-pre-line ${hintBg} ${textMuted}`;
+          body.className = `pl-[38px] pr-3 pt-0.5 pb-1.5 text-[11px] font-medium leading-relaxed whitespace-pre-line ${textMuted}`;
           body.innerHTML = renderInlineIcons(hintText);
 
           inner.appendChild(body);
