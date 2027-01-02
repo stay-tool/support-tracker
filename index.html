@@ -85,7 +85,8 @@
       position: relative;
       box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
       cursor: pointer;
-      user-select: none;
+      user-select: text;
+      -webkit-user-select: text;
       transition:
         box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -119,6 +120,7 @@
     .card-slot.expanded .card-body-wrap {
       grid-template-rows: 1fr;
       opacity: 1;
+      cursor: auto;
     }
 
     .card-body-inner {
@@ -4393,10 +4395,12 @@
           });
         }
 
-        // Плавное переключение аккордеона (клик только по самой карточке)
+        // Плавное переключение аккордеона (выделение текста и клики внутри раскрытой карточки не сворачивают её)
         const article = slot.querySelector('.wallet-card');
         if (article) {
-          article.addEventListener('click', () => {
+          article.addEventListener('click', (e) => {
+            if (window.getSelection && window.getSelection().toString().trim().length > 0) return;
+            if (slot.classList.contains('expanded') && e.target.closest('.card-body-wrap')) return;
             toggleAccordion(app.id);
           });
         }
