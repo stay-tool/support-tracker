@@ -290,6 +290,14 @@
       pointer-events: none;
     }
 
+    .app-shell.is-loading > :not(#page-skeleton) {
+      display: none;
+    }
+
+    .app-shell:not(.is-loading) #page-skeleton {
+      display: none;
+    }
+
     /* Модальные окна */
     .modal-backdrop {
       position: fixed;
@@ -390,7 +398,72 @@
 </head>
 <body>
 
-  <main class="app-shell">
+  <main class="app-shell is-loading">
+    <!-- Единый скелетон всей страницы до загрузки данных -->
+    <div id="page-skeleton" class="flex flex-col flex-1" aria-hidden="true">
+      <div class="mb-5">
+        <!-- Заголовок и кнопка синхронизации -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="skel-bar h-8 w-52 rounded-xl"></span>
+          <span class="skel-bar h-7 w-20 rounded-full"></span>
+        </div>
+
+        <!-- Описание (3 строки) -->
+        <div class="mt-3 flex flex-col gap-1.5">
+          <span class="skel-bar h-3.5 w-full"></span>
+          <span class="skel-bar h-3.5 w-11/12"></span>
+          <span class="skel-bar h-3.5 w-2/5"></span>
+        </div>
+
+        <!-- Блок предстоящего камбэка -->
+        <div class="mt-4 bg-white rounded-2xl px-4 py-3.5 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+          <span class="skel-bar h-3 w-36"></span>
+          <div class="mt-2">
+            <span class="skel-bar h-[18px] w-56"></span>
+          </div>
+          <div class="mt-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="skel-bar w-2.5 h-2.5 rounded-full"></span>
+              <span class="skel-bar h-3.5 w-44"></span>
+            </div>
+            <span class="skel-bar w-7 h-7 rounded-full"></span>
+          </div>
+        </div>
+
+        <!-- Два блока: Сброс дня и Осталось для сбора -->
+        <div class="mt-2.5 grid grid-cols-2 gap-2.5">
+          <div class="bg-white rounded-2xl px-3.5 py-3 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+            <span class="skel-bar h-3 w-28"></span>
+            <div class="mt-2">
+              <span class="skel-bar h-[18px] w-24"></span>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl px-3.5 py-3 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
+            <span class="skel-bar h-3 w-28"></span>
+            <div class="mt-2">
+              <span class="skel-bar h-[18px] w-20"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Переключатель режимов и его описание -->
+        <div class="mt-3.5">
+          <div class="bg-white rounded-2xl p-1 border border-black/[0.06] shadow-[0_2px_10px_rgba(0,0,0,0.03)] grid grid-cols-2 gap-1">
+            <span class="skel-bar h-9 w-full rounded-xl"></span>
+            <span class="skel-bar h-9 w-full rounded-xl"></span>
+          </div>
+          <div class="mt-2.5 px-1 flex flex-col gap-1.5">
+            <span class="skel-bar h-3 w-full"></span>
+            <span class="skel-bar h-3 w-10/12"></span>
+            <span class="skel-bar h-3 w-1/2"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Стек карточек-скелетонов -->
+      <div id="skeleton-cards-stack" class="flex flex-col flex-1 pb-4"></div>
+    </div>
+    
     <!-- 1 & 2. Главный заголовок, кнопка синхронизации и описание -->
     <header class="mb-5">
       <div class="flex items-center justify-between gap-2">
@@ -3968,21 +4041,7 @@
     }
 
     function renderInitialSkeleton(cardsCount = 7) {
-      const titleEl = document.getElementById('comeback-title');
-      const dateEl = document.getElementById('comeback-date-label');
-      const cyclesEl = document.getElementById('cycles-count');
-
-      if (titleEl) {
-        titleEl.innerHTML = '<span class="skel-bar h-[18px] w-48 align-middle"></span>';
-      }
-      if (dateEl) {
-        dateEl.innerHTML = '<span class="skel-bar h-3.5 w-40 align-middle"></span>';
-      }
-      if (cyclesEl) {
-        cyclesEl.innerHTML = '<span class="skel-bar h-[18px] w-20 align-middle"></span>';
-      }
-
-      const container = document.getElementById('cards-stack');
+      const container = document.getElementById('skeleton-cards-stack');
       if (!container) return;
       container.innerHTML = '';
 
@@ -3990,7 +4049,7 @@
         const slot = document.createElement('div');
         slot.className = 'card-slot';
         slot.innerHTML = `
-          <div class="wallet-card skel-card" aria-hidden="true">
+          <div class="wallet-card skel-card">
             <div class="card-inner-pad">
               <div class="flex items-start justify-between gap-2.5">
                 <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -5260,6 +5319,7 @@
         buildCardsDOM();
         updateHeaderTimer(true);
         applyTypografToDOM();
+        document.querySelector('.app-shell')?.classList.remove('is-loading');
       }
     }
 
