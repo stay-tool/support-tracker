@@ -4251,30 +4251,6 @@
                 </div>
               </div>
 
-              <!-- Подпись Подробнее / Свернуть и главная галочка активного аккаунта -->
-              <div class="pl-14 mt-2.5 flex items-center justify-between gap-2">
-                <span class="js-toggle-hint text-[11px] font-semibold ${textSub}">
-                  ${isExpanded ? 'Свернуть' : 'Подробнее'}
-                </span>
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked="false"
-                  class="js-daily-toggle inline-flex items-center gap-1.5 text-[11px] font-semibold ${textSub} hover:opacity-100 transition-opacity py-0.5"
-                  data-id="${app.id}"
-                >
-                  <span>Сегодня выполнено</span>
-                  <span class="js-daily-box relative w-4 h-4 rounded-[5px] border-[1.5px] flex items-center justify-center transition-colors shrink-0">
-                    <svg class="js-daily-check absolute w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0;">
-                      <path d="M2.2 6.2L4.8 8.8L9.8 3.4" />
-                    </svg>
-                    <svg class="js-daily-dash absolute w-2.5 h-2.5 transition-opacity" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="opacity: 0;">
-                      <path d="M2.2 6H9.8" />
-                    </svg>
-                  </span>
-                </button>
-              </div>
-
               <!-- Раскрывающаяся часть -->
               <div class="card-body-wrap">
                 <div class="card-body-inner">
