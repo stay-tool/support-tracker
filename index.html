@@ -269,6 +269,27 @@
       animation: syncPulse 1.1s ease-in-out infinite;
     }
 
+    /* Скелетон загрузки (до прихода данных из Google Таблицы) */
+    @keyframes skelShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skel-bar {
+      display: inline-block;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #EBEAE6 25%, #F6F5F2 50%, #EBEAE6 75%);
+      background-size: 200% 100%;
+      animation: skelShimmer 1.4s ease-in-out infinite;
+    }
+
+    .skel-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      cursor: default;
+      pointer-events: none;
+    }
+
     /* Модальные окна */
     .modal-backdrop {
       position: fixed;
@@ -400,12 +421,12 @@
           Предстоящий камбэк
         </div>
         <div id="comeback-title" translate="no" class="notranslate mt-1 text-[15px] font-extrabold text-[#141416] leading-snug">
-          LEE KNOW (Stray Kids) — KNOW
+          
         </div>
         <div class="mt-1.5 flex items-center justify-between gap-2 text-xs font-semibold text-neutral-600">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2 h-2 rounded-full shrink-0" style="background-color: #F04422;"></span>
-            <span id="comeback-date-label">19 января 2027 в 08:00 МСК</span>
+            <span id="comeback-date-label"></span>
           </div>
           <button
             id="open-tz-btn"
@@ -1514,6 +1535,7 @@
      */
     let appsData = [];
     let expandedId = null;
+    let isSheetReady = false;
     // done[appId] = true, только если ВСЕ активности на ВСЕХ аккаунтах выполнены (совместимость с Code.gs)
     // byAccount[appId][accId] = true, если ВСЕ активности этого аккаунта выполнены
     // activities[appId][accId][actId] = true/false по каждому действию отдельно
@@ -3945,6 +3967,58 @@
       `;
     }
 
+    function renderInitialSkeleton(cardsCount = 7) {
+      const titleEl = document.getElementById('comeback-title');
+      const dateEl = document.getElementById('comeback-date-label');
+      const cyclesEl = document.getElementById('cycles-count');
+
+      if (titleEl) {
+        titleEl.innerHTML = '<span class="skel-bar h-[18px] w-48 align-middle"></span>';
+      }
+      if (dateEl) {
+        dateEl.innerHTML = '<span class="skel-bar h-3.5 w-40 align-middle"></span>';
+      }
+      if (cyclesEl) {
+        cyclesEl.innerHTML = '<span class="skel-bar h-[18px] w-20 align-middle"></span>';
+      }
+
+      const container = document.getElementById('cards-stack');
+      if (!container) return;
+      container.innerHTML = '';
+
+      for (let i = 0; i < cardsCount; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'card-slot';
+        slot.innerHTML = `
+          <div class="wallet-card skel-card" aria-hidden="true">
+            <div class="card-inner-pad">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-3 min-w-0 flex-1">
+                  <div class="skel-bar w-11 h-11 rounded-[12px] shrink-0"></div>
+                  <div class="flex flex-col gap-2 pt-0.5 flex-1 max-w-[160px]">
+                    <span class="skel-bar h-4 w-28"></span>
+                    <span class="skel-bar h-3 w-36"></span>
+                  </div>
+                </div>
+                <div class="flex items-start gap-2 shrink-0 pt-0.5">
+                  <div class="flex flex-col items-end gap-1.5">
+                    <span class="skel-bar h-3.5 w-11"></span>
+                    <span class="skel-bar h-2.5 w-14"></span>
+                  </div>
+                  <span class="skel-bar h-6 w-11 rounded-full"></span>
+                </div>
+              </div>
+              <div class="pl-14 mt-3 flex items-center justify-between gap-2">
+                <span class="skel-bar h-3 w-16"></span>
+                <span class="skel-bar h-3.5 w-28"></span>
+              </div>
+            </div>
+          </div>
+        `;
+        container.appendChild(slot);
+      }
+    }
+    
     /**
      * Первичная отрисовка карточек и нижних плашек «Все аккаунты»
      */
@@ -4498,11 +4572,13 @@
       const tz = getActiveTimezone();
       const { cycles, resetText, nextResetMs } = getTimeStats();
 
-      const comebackFmt = formatComebackInZone(CONFIG.deadlineISO, tz);
-      const comebackHtml = `${typografText(comebackFmt.dateText)}\u00A0${formatTzLabelHtml(comebackFmt.tzLabel)}`;
-      if (forceTzRefresh || lastRendered.comebackDate !== comebackHtml) {
-        lastRendered.comebackDate = comebackHtml;
-        document.getElementById('comeback-date-label').innerHTML = comebackHtml;
+      if (isSheetReady) {
+        const comebackFmt = formatComebackInZone(CONFIG.deadlineISO, tz);
+        const comebackHtml = `${typografText(comebackFmt.dateText)}\u00A0${formatTzLabelHtml(comebackFmt.tzLabel)}`;
+        if (forceTzRefresh || lastRendered.comebackDate !== comebackHtml) {
+          lastRendered.comebackDate = comebackHtml;
+          document.getElementById('comeback-date-label').innerHTML = comebackHtml;
+        }
       }
 
       const resetHourStr = formatTimeInZone(nextResetMs, tz);
@@ -4527,10 +4603,12 @@
         document.getElementById('reset-countdown').textContent = countdownStr;
       }
 
-      const cyclesStr = typografText(pluralDays(cycles));
-      if (forceTzRefresh || lastRendered.cyclesCount !== cyclesStr) {
-        lastRendered.cyclesCount = cyclesStr;
-        document.getElementById('cycles-count').textContent = cyclesStr;
+      if (isSheetReady) {
+        const cyclesStr = typografText(pluralDays(cycles));
+        if (forceTzRefresh || lastRendered.cyclesCount !== cyclesStr) {
+          lastRendered.cyclesCount = cyclesStr;
+          document.getElementById('cycles-count').textContent = cyclesStr;
+        }
       }
 
       const cycleChanged = refreshDailyCyclesIfNeeded();
@@ -4961,14 +5039,18 @@
         });
     }
 
-    async function fetchCsvSafe(url) {
+    async function fetchCsvSafe(url, timeoutMs = 5000) {
       if (!isConfiguredCsvUrl(url)) return null;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
-        const resp = await fetch(url);
+        const resp = await fetch(url, controller ? { signal: controller.signal } : undefined);
         if (!resp.ok) return null;
         return await resp.text();
       } catch (e) {
         return null;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
 
@@ -5170,14 +5252,14 @@
           saveDailyState();
         }
 
-        if (needsRebuild) {
-          buildCardsDOM();
-        }
-
+        } catch (e) {
+        // При отсутствии сети или ошибке загрузки тихо оставляем значения по умолчанию
+      } finally {
+        isSheetReady = true;
+        document.getElementById('comeback-title').textContent = CONFIG.comebackTitle;
+        buildCardsDOM();
         updateHeaderTimer(true);
         applyTypografToDOM();
-      } catch (e) {
-        // При отсутствии сети или ошибке загрузки тихо оставляем значения по умолчанию
       }
     }
 
@@ -5308,15 +5390,13 @@
      * Инициализация
      */
     window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('comeback-title').textContent = CONFIG.comebackTitle;
-
       selectedTimezone = loadTimezonePref();
       forecastMode = loadForecastMode();
       appsData = loadData();
       dailyState = loadDailyState();
       syncState = loadSyncState();
 
-      buildCardsDOM();
+      renderInitialSkeleton();
       setupForecastModeTabs();
       updateForecastModeUI(true);
       updateHeaderTimer(true);
