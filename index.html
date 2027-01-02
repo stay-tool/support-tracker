@@ -1546,7 +1546,6 @@
       resetLabel: '',
       resetCountdown: '',
       cyclesCount: '',
-      mnetSchedule: '',
       footerTz: '',
       modeDesc: ''
     };
@@ -2005,51 +2004,6 @@
           shortDate: CONFIG.shortDate || '19.01'
         };
       }
-    }
-
-    function formatWeeklySlot(targetUtcDay, utcHour, utcMin, tz) {
-      const ref = new Date();
-      ref.setUTCHours(utcHour, utcMin, 0, 0);
-      const diffDays = (targetUtcDay - ref.getUTCDay() + 7) % 7;
-      ref.setUTCDate(ref.getUTCDate() + diffDays);
-      try {
-        const parts = new Intl.DateTimeFormat('ru-RU', {
-          timeZone: tz,
-          weekday: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23'
-        }).formatToParts(ref);
-        const wd = (parts.find(p => p.type === 'weekday')?.value || '').replace('.', '').toLowerCase();
-        let hr = parts.find(p => p.type === 'hour')?.value || '00';
-        const min = parts.find(p => p.type === 'minute')?.value || '00';
-        if (hr === '24') hr = '00';
-        return `${wd} ${hr}:${min}`;
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function getMnetScheduleHtml(tz) {
-      // В UTC: пре-голосование пт 05:00 – пн 00:00, лайв чт 09:00 – ~10:00
-      const preStart = formatWeeklySlot(5, 5, 0, tz);
-      const preEnd = formatWeeklySlot(1, 0, 0, tz);
-      const liveStart = formatWeeklySlot(4, 9, 0, tz);
-      const liveEnd = formatWeeklySlot(4, 10, 0, tz);
-      const tzLabel = getTimezoneShortLabel(tz);
-      const tzHtml = formatTzLabelHtml(tzLabel);
-
-      if (!preStart || !preEnd || !liveStart || !liveEnd) {
-        return `<span translate="no" class="notranslate">M Countdown</span>: голосование бесплатное с просмотром рекламы — пре (пт 08:00 – пн 03:00 МСК) и лайв (чт 12:00 – ~13:00 МСК). Лимит: до 5 голосов в день с устройства.`;
-      }
-
-      const liveStartParts = liveStart.split(' ');
-      const liveEndParts = liveEnd.split(' ');
-      const liveEndStr = liveEndParts[0] === liveStartParts[0]
-        ? `~${liveEndParts[1]}`
-        : `${liveEndParts[0]} ~${liveEndParts[1]}`;
-
-      return `<span translate="no" class="notranslate">M Countdown</span>: голосование бесплатное с\u00A0рекламой — пре (${typografText(`${preStart} – ${preEnd}`)}\u00A0${tzHtml}) и\u00A0лайв (${typografText(`${liveStart} – ${liveEndStr}`)}\u00A0${tzHtml}). Лимит: до 5\u00A0голосов в\u00A0день с\u00A0устройства.`;
     }
 
     function getTimezoneItems() {
@@ -4408,7 +4362,6 @@
         container.appendChild(slot);
       });
 
-      lastRendered.mnetSchedule = getMnetScheduleHtml(tz);
       attachInputListeners();
     }
 
